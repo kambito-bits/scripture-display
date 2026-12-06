@@ -1,0 +1,37 @@
+// Types for window.api (see src/main/preload.ts).
+
+export interface VerseRef { book: string; chapter: number; verse: number }
+export interface Verse { ref: VerseRef; label: string; text: string }
+export interface SearchResult { matched: string; verses: Verse[] }
+export interface DisplayInfo { id: number; label: string; isPrimary: boolean; inUse: boolean }
+export interface DisplayState { displays: DisplayInfo[]; outputOpen: boolean }
+export interface Settings {
+  background: string;
+  customBackgroundPath?: string;
+  customBackgroundUrl?: string;
+  outputDisplayId?: number;
+  textScale: number;
+  textPosition: "middle" | "lower";
+}
+
+export interface Api {
+  search(text: string): Promise<SearchResult[]>;
+  neighbour(ref: VerseRef, direction: "next" | "previous"): Promise<Verse | null>;
+  translation(): Promise<{ id: string; name: string }>;
+  show(verse: Verse): Promise<void>;
+  clear(): Promise<void>;
+  getSettings(): Promise<Settings>;
+  updateSettings(patch: Partial<Settings>): Promise<Settings>;
+  importBackground(): Promise<Settings | null>;
+  listDisplays(): Promise<DisplayState>;
+  openOutput(displayId: number | null): Promise<void>;
+  closeOutput(): Promise<void>;
+  onShow(fn: (verse: Verse) => void): () => void;
+  onClear(fn: () => void): () => void;
+  onStyle(fn: (style: Settings) => void): () => void;
+  onDisplays(fn: (state: DisplayState) => void): () => void;
+}
+
+declare global {
+  interface Window { api: Api }
+}

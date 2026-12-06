@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data:; media-src 'self' file:; style-src 'self'" />
+    <title>Scripture Display</title>
+    <link rel="stylesheet" href="stage.css" />
+    <link rel="stylesheet" href="control.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Scripture Display</h1>
+      <span id="translation" class="pill">KJV</span>
+      <span class="spacer"></span>
+      <span class="hint">Space: show · Esc: clear · ← →: previous / next verse</span>
+    </header>
+
+    <main>
+      <section class="left">
+        <form id="search-form" autocomplete="off">
+          <input id="search" type="text" placeholder='Type a reference, e.g. "John 3 16" or "romans eight twenty eight"' autofocus />
+          <button type="submit">Find</button>
+        </form>
+        <p class="tip">You can also paste a whole sentence from a sermon. Any references in it will be found.</p>
+        <div id="results" class="results" tabindex="0" aria-label="Verses found"></div>
+      </section>
+
+      <section class="right">
+        <div class="panel">
+          <div class="panel-title">
+            <span>On the TV now</span>
+            <span id="live-label" class="muted">Nothing showing</span>
+          </div>
+          <div id="preview"></div>
+          <div class="buttons">
+            <button id="prev" title="Previous verse (←)">◀ Previous</button>
+            <button id="show" class="primary" title="Show selected verse (Space)">Show</button>
+            <button id="clear" title="Clear the screen (Esc)">Clear</button>
+            <button id="next" title="Next verse (→)">Next ▶</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span>Background</span></div>
+          <div id="backgrounds" class="swatches"></div>
+          <button id="import-bg">Use my own image or video…</button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span>Text</span></div>
+          <label>Size <input id="text-scale" type="range" min="0.6" max="1.6" step="0.05" /></label>
+          <label>Position
+            <select id="text-position">
+              <option value="middle">Middle of screen</option>
+              <option value="lower">Lower part of screen</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title"><span>TV screen</span></div>
+          <select id="display"></select>
+          <div class="buttons">
+            <button id="open-output">Open verse screen</button>
+            <button id="close-output">Close it</button>
+          </div>
+          <p id="display-note" class="tip"></p>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="control.js"></script>
+  </body>
+</html>
