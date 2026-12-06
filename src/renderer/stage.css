@@ -1,0 +1,98 @@
+/* The verse "stage": used full-screen on the TV and small in the control window preview.
+   Sizes use container units (cqh = 1% of the stage height), so the preview matches the TV exactly. */
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+  background: #000;
+  color: #fff;
+  font-family: "Georgia", "Times New Roman", serif;
+}
+
+.stage .bg,
+.stage .bg-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.8s ease;
+}
+
+.stage .bg-media { display: none; }
+.stage.custom .bg-media { display: block; }
+.stage.custom .bg { opacity: 0; }
+
+/* A soft dark layer so white text is always readable. */
+.stage .shade {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.55));
+}
+
+.stage .verse {
+  position: absolute;
+  inset: 8cqh 7cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(1.5cqh);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.stage.lower .verse { justify-content: flex-end; }
+
+.stage .verse.visible {
+  opacity: 1;
+  transform: none;
+}
+
+.stage .verse-text {
+  line-height: 1.35;
+  text-shadow: 0 0.3cqh 1.2cqh rgba(0, 0, 0, 0.7);
+  max-height: 72cqh;
+  overflow: hidden;
+}
+
+.stage .verse-ref {
+  margin-top: 3.5cqh;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 4.2cqh;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+  text-shadow: 0 0.2cqh 0.8cqh rgba(0, 0, 0, 0.7);
+}
+
+/* ---------- Built-in backgrounds ---------- */
+
+@keyframes drift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.stage .bg { background-size: 200% 200%; animation: drift 40s ease-in-out infinite; }
+
+.stage.bg-dawn .bg { background-image: linear-gradient(160deg, #2b1b3d, #8c4a5c 40%, #e8a26a 75%, #f6d6a2); }
+.stage.bg-ocean .bg { background-image: linear-gradient(170deg, #021b2e, #05436b 45%, #0f7c99 75%, #6fc6cf); }
+.stage.bg-forest .bg { background-image: linear-gradient(165deg, #0b1a10, #1f3d26 40%, #3e6b3a 75%, #a3b77c); }
+.stage.bg-desert .bg { background-image: linear-gradient(170deg, #3a2316, #8a4f2a 45%, #c98b4f 75%, #efcf98); }
+.stage.bg-plain .bg { background-image: linear-gradient(180deg, #0c0d10, #1b1e25); }
+.stage.bg-night .bg {
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 28% 62%, #fff, transparent),
+    radial-gradient(1px 1px at 47% 31%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 66% 14%, #fff, transparent),
+    radial-gradient(1px 1px at 81% 52%, #fff, transparent),
+    radial-gradient(1px 1px at 91% 23%, #fff, transparent),
+    radial-gradient(1px 1px at 38% 84%, #fff, transparent),
+    linear-gradient(180deg, #02030a, #0b1433 55%, #1d2b5a);
+  background-size: 100% 100%;
+  animation: none;
+}

@@ -1,0 +1,66 @@
+{
+  "name": "scripture-display",
+  "productName": "Scripture Display",
+  "version": "0.1.0",
+  "description": "Shows Bible verses full-screen on a church TV, with voice detection coming next.",
+  "main": "dist/src/main/main.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "tsc -p tsconfig.main.json && tsc -p tsconfig.renderer.json && node scripts/copy-static.mjs",
+    "start": "npm run build && electron .",
+    "test": "npm run build && node --test \"dist/test/**/*.test.js\"",
+    "typecheck": "tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.renderer.json --noEmit",
+    "data:kjv": "node scripts/build-kjv.mjs",
+    "dist": "npm run build && electron-builder --win --publish never",
+    "release": "npm run build && electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "bible-passage-reference-parser": "4.0.0",
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.1",
+    "typescript": "^5.9.3"
+  },
+  "build": {
+    "appId": "com.scripturedisplay.app",
+    "productName": "Scripture Display",
+    "files": [
+      "dist/src/main/**",
+      "dist/renderer/**",
+      "data/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "artifactName": "Scripture-Display-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "kambito-bits",
+        "repo": "scripture-display",
+        "releaseType": "release"
+      }
+    ]
+  }
+}
