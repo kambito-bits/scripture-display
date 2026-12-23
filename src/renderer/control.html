@@ -12,7 +12,7 @@
       <h1>Scripture Display</h1>
       <span id="translation" class="pill">KJV</span>
       <span class="spacer"></span>
-      <span class="hint">Space: show · Esc: clear · ← →: previous / next verse</span>
+      <span class="hint">Space: show · Esc: clear · ← →: previous / next · Shift+↑ ↓: choose several</span>
     </header>
 
     <main>
@@ -21,7 +21,8 @@
           <input id="search" type="text" placeholder='Type a reference, e.g. "John 3 16" or "romans eight twenty eight"' autofocus />
           <button type="submit">Find</button>
         </form>
-        <p class="tip">You can also paste a whole sentence from a sermon. Any references in it will be found.</p>
+        <p class="tip">You can also paste a whole sentence from a sermon. Any references in it will be found.
+          To show several verses together, click the first one, then Shift+click the last one.</p>
         <div id="results" class="results" tabindex="0" aria-label="Verses found"></div>
       </section>
 
@@ -33,10 +34,10 @@
           </div>
           <div id="preview"></div>
           <div class="buttons">
-            <button id="prev" title="Previous verse (←)">◀ Previous</button>
-            <button id="show" class="primary" title="Show selected verse (Space)">Show</button>
+            <button id="prev" title="Previous verse or screen (←)">◀ Previous</button>
+            <button id="show" class="primary" title="Show the selected verses (Space)">Show</button>
             <button id="clear" title="Clear the screen (Esc)">Clear</button>
-            <button id="next" title="Next verse (→)">Next ▶</button>
+            <button id="next" title="Next verse or screen (→)">Next ▶</button>
           </div>
         </div>
 

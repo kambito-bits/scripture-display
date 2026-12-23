@@ -1,6 +1,6 @@
 // The operator's window on the laptop.
-import type { Verse, Settings, DisplayState } from "./api";
-import { BACKGROUNDS, setupStage, applyStyle, showVerse, clearVerse } from "./stage.js";
+import type { Verse, Slide, Settings, DisplayState } from "./api";
+import { BACKGROUNDS, setupStage, applyStyle, showSlide, clearStage } from "./stage.js";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -18,10 +18,12 @@ let translation = "KJV";
 /** Verses currently listed, in order. */
 let listed: Verse[] = [];
 let selectedIndex = -1;
-let live: Verse | null = null;
+/** The other end of the selection. The same as selectedIndex when one verse is selected. */
+let selectionStart = -1;
+let live: Slide | null = null;
 
-const sameRef = (a: Verse | null, b: Verse | null) =>
-  !!a && !!b && a.ref.book === b.ref.book && a.ref.chapter === b.ref.chapter && a.ref.verse === b.ref.verse;
+const sameRef = (a: Verse, b: Verse) =>
+  a.ref.book === b.ref.book && a.ref.chapter === b.ref.chapter && a.ref.verse === b.ref.verse;
 
 // ---------- Search and results ----------
 
@@ -31,7 +33,7 @@ async function runSearch() {
   const found = await window.api.search(text);
   results.innerHTML = "";
   listed = [];
-  selectedIndex = -1;
+  selectedIndex = selectionStart = -1;
 
   if (found.length === 0) {
     results.innerHTML = `<div class="empty">No Bible reference found in that text. Try a book name and numbers, like "Psalm 23".</div>`;
@@ -54,7 +56,7 @@ async function runSearch() {
       const body = document.createElement("span");
       body.textContent = verse.text;
       row.append(label, body);
-      row.addEventListener("click", () => select(index));
+      row.addEventListener("click", (e) => select(index, e.shiftKey));
       row.addEventListener("dblclick", () => {
         select(index);
         showSelected();
@@ -63,52 +65,71 @@ async function runSearch() {
     }
   }
   select(0);
+  markLive();
   results.focus();
 }
 
-function select(index: number) {
+/** Selects one verse. With `extend`, selects every verse from the first one chosen to this one. */
+function select(index: number, extend = false) {
   if (index < 0 || index >= listed.length) return;
   selectedIndex = index;
+  if (!extend) selectionStart = index;
+  const chosen = selectedVerses();
   results.querySelectorAll<HTMLElement>(".verse-row").forEach((row) => {
-    row.classList.toggle("selected", Number(row.dataset.index) === index);
+    row.classList.toggle("selected", chosen.includes(listed[Number(row.dataset.index)]));
   });
   results.querySelector<HTMLElement>(`.verse-row[data-index="${index}"]`)?.scrollIntoView({ block: "nearest" });
 }
 
+/** The selected verses, in the order they are listed. */
+function selectedVerses(): Verse[] {
+  if (selectedIndex < 0) return [];
+  return listed.slice(Math.min(selectionStart, selectedIndex), Math.max(selectionStart, selectedIndex) + 1);
+}
+
 function markLive() {
   results.querySelectorAll<HTMLElement>(".verse-row").forEach((row) => {
-    row.classList.toggle("live", sameRef(listed[Number(row.dataset.index)], live));
+    const verse = listed[Number(row.dataset.index)];
+    row.classList.toggle("live", !!live && live.verses.some((v) => sameRef(v, verse)));
   });
 }
 
 // ---------- Showing verses ----------
 
 function showSelected() {
-  const verse = listed[selectedIndex];
-  if (verse) window.api.show(verse);
+  const verses = selectedVerses();
+  if (verses.length) window.api.show(verses);
 }
 
-async function step(direction: "next" | "previous") {
-  const from = live ?? listed[selectedIndex];
-  if (!from) return;
-  const verse = await window.api.neighbour(from.ref, direction);
-  if (!verse) return;
-  const i = listed.findIndex((v) => sameRef(v, verse));
-  if (i >= 0) select(i);
-  window.api.show(verse);
+function step(direction: "next" | "previous") {
+  // With nothing on the TV, count from the selection: on from its end, or back from its start.
+  const chosen = selectedVerses();
+  const from = direction === "next" ? chosen.at(-1) : chosen[0];
+  window.api.move(direction, 1, from?.ref);
 }
 
-window.api.onShow((verse) => {
-  live = verse;
-  liveLabel.textContent = verse.label;
-  showVerse(preview, verse, translation);
+/** Selects the first verse on the TV that is in the list. */
+function selectLive(slide: Slide) {
+  for (const verse of slide.verses) {
+    // A verse can be listed twice. If the operator is on one of them already, stay there.
+    const current = selectedVerses()[0];
+    const i = current && sameRef(current, verse) ? listed.indexOf(current) : listed.findIndex((v) => sameRef(v, verse));
+    if (i >= 0) return select(i);
+  }
+}
+
+window.api.onShow((slide) => {
+  live = slide;
+  liveLabel.textContent = slide.label + (slide.screens > 1 ? ` · screen ${slide.screen} of ${slide.screens}` : "");
+  showSlide(preview, slide, translation);
   markLive();
+  selectLive(slide);
 });
 
 window.api.onClear(() => {
   live = null;
   liveLabel.textContent = "Nothing showing";
-  clearVerse(preview);
+  clearStage(preview);
   markLive();
 });
 
@@ -201,13 +222,13 @@ document.addEventListener("keydown", (e) => {
   if (typing) return;
   if (e.key === " " || e.key === "Enter") {
     e.preventDefault();
-    showSelected();
+    if (!e.repeat) showSelected();
   } else if (e.key === "ArrowDown") {
     e.preventDefault();
-    select(selectedIndex + 1);
+    select(selectedIndex + 1, e.shiftKey);
   } else if (e.key === "ArrowUp") {
     e.preventDefault();
-    select(selectedIndex - 1);
+    select(selectedIndex - 1, e.shiftKey);
   } else if (e.key === "ArrowRight") {
     e.preventDefault();
     step("next");

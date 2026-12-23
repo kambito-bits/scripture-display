@@ -93,6 +93,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   padding: 8px 10px;
   border-radius: 8px;
   cursor: pointer;
+  user-select: none; /* so Shift+click chooses verses, not text */
 }
 
 .verse-row:hover { background: #262a33; }
