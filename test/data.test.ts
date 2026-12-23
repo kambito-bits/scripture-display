@@ -97,8 +97,8 @@ test("well-known verses sit at the right numbers", () => {
     ["Mal", 4, 1, /da[iy]/],
     ["Matt", 5, 3, /poor|pore|povre|destitute/i],
     ["John", 3, 16, /world/],
-    ["John", 11, 35, /wept|wepte|tears/i],
-    ["Rom", 8, 28, /together|togidere|for the best/i],
+    ["John", 11, 35, /wept|wepte|tears|cried/i],
+    ["Rom", 8, 28, /together|togidere|for the best|works for the good/i],
     ["Rom", 12, 1, /sacrif/i],
     ["Rev", 22, 20, /com/i],
   ];
@@ -119,6 +119,14 @@ test("Bibles marked as using Latin psalm numbers have the shepherd psalm at 22, 
   }
 });
 
+test("Bibles that are under copyright carry their owner's credit and Creative Commons licence", () => {
+  for (const id of ["LSV", "FBV", "ULB", "TCENT"]) {
+    const entry = index.find((e) => e.id === id)!;
+    assert.match(entry.licence, /creativecommons\.org\/licenses\/by(-sa)?\/4\.0/, id);
+    assert.match(entry.credit, /©.*CC BY(-SA)? 4\.0/, id);
+  }
+});
+
 test("a verse that a translation leaves out is blank and does not shift the next one", () => {
   const bsb = others.find(({ entry }) => entry.id === "BSB")!.bible;
   assert.equal(verse(bsb, "Acts", 8, 37), "");
@@ -131,6 +139,12 @@ const ROMANS_DOXOLOGY = ["Rom 14:26", "Rom 16:24"]; // printed after chapter 14,
 const OWN_NUMBERING: Record<string, string[]> = {
   WEB: ROMANS_DOXOLOGY,
   WEBBE: ROMANS_DOXOLOGY,
+  WMB: ROMANS_DOXOLOGY,
+  WMBB: ROMANS_DOXOLOGY,
+  TCENT: [...ROMANS_DOXOLOGY, "3John 1:15"],
+  LSV: ["3John 1:15", "Rev 12:18"],
+  FBV: ["3John 1:15"],
+  ULB: ["3John 1:15", "Rev 12:18"],
   NHEB: ["Rev 12:18"],
   NHEBJE: ["Rev 12:18"],
   NHEBME: ["Rev 12:18"],

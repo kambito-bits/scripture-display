@@ -49,6 +49,13 @@ and never shows a different one in its place.
 | Catholic Public Domain Version (CPDV) | Whole Bible |  |
 | American King James Version (AKJV) | Whole Bible | The King James wording with modern spelling. |
 | Updated King James Version (UKJV) | Whole Bible | The King James wording with modern spelling. |
+| Majority Standard Bible (MSB) | Whole Bible | Like the Berean Standard Bible, with the New Testament from the Majority Text. |
+| World Messianic Bible (WMB) | Whole Bible | Uses Hebrew names such as Yeshua. Romans 16:25-27 is at Romans 14:24-26. |
+| World Messianic Bible, British Edition (WMBB) | Whole Bible | Uses Hebrew names such as Yeshua. British spelling. Romans 16:25-27 is at Romans 14:24-26. |
+| Literal Standard Version (LSV) | Whole Bible | Very literal. Uses the name YHWH. |
+| Free Bible Version (FBV) | Whole Bible | Everyday modern English. |
+| Unlocked Literal Bible (ULB) | Whole Bible |  |
+| Text-Critical English New Testament (TCENT) | New Testament | Yoʋ, with a curved u, means more than one person. Romans 16:25-27 is at Romans 14:24-26. |
 
 **Classic**
 
@@ -56,6 +63,9 @@ and never shows a different one in its place.
 | --- | --- | --- |
 | King James Version (KJV) | Whole Bible |  |
 | American Standard Version (ASV) | Whole Bible |  |
+| Revised Version (RV) | Whole Bible |  |
+| Jewish Publication Society Bible (1917) (JPS) | Old Testament |  |
+| Leeser Bible (LEESER) | Old Testament |  |
 | Darby Bible (DARBY) | Whole Bible |  |
 | Young's Literal Translation (YLT) | Whole Bible |  |
 | Douay-Rheims Bible (Challoner) (DRC) | Whole Bible |  |
@@ -111,7 +121,7 @@ Pull requests also build the installer: open the run under the **Actions** tab a
 
 ## Credits and licences
 
-- Bible texts: from [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases),
+- Bible texts: from [eBible.org](https://ebible.org), [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases),
   [seven1m/open-bibles](https://github.com/seven1m/open-bibles) and
   [BibleNLP/ebible](https://github.com/BibleNLP/ebible) (Tyndale only). The licence, credit and source
   of each one are in `data/bibles/index.json`.
@@ -119,9 +129,14 @@ Pull requests also build the installer: open the run under the **Actions** tab a
   by the Crown and administered by Cambridge University Press; written permission should be sought before
   selling the app in the UK. Ask about the American and Updated King James Versions and the Webster Bible
   in the same letter, because they are light revisions of the KJV.
-- "World English Bible" is a trademark of eBible.org. Don't change its wording and keep the name.
+- **Creative Commons Bibles:** the Literal Standard Version, Free Bible Version and Unlocked Literal Bible
+  (CC BY-SA 4.0) and the Text-Critical English New Testament (CC BY 4.0) may be shared and sold, as long as
+  the credit shown in the app stays and the wording is not changed.
+- "World English Bible" and "World Messianic Bible" are trademarks of eBible.org. Don't change their wording
+  and keep the name.
 - **Left out on purpose:** the Bible in Basic English (public domain in the US, but probably still in
-  copyright in the UK) and the Lexham English Bible (free to give away, with conditions if the app is sold).
+  copyright in the UK) and the Lexham English Bible (free to give away, with conditions if the app is sold). Also the Translation for Translators, which is full of alternative wordings,
+  and Brenton's Septuagint, whose chapters are numbered so differently that the wrong passage could appear.
 - **NIV, ESV, NKJV, NLT and other copyrighted Bibles** need a licence from their publisher. Never add
   their text to this repository or the installer without one.
 - Reference parsing: [Bible Passage Reference Parser](https://github.com/openbibleinfo/Bible-Passage-Reference-Parser) by OpenBible.info (MIT licence).

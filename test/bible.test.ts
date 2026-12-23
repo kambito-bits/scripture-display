@@ -43,6 +43,7 @@ writeBible("TWENTY", "Twentieth Century New Testament", [
 writeBible("LATIN", "Bible with Latin Psalm Numbers", [
   { osis: "Gen", name: "Genesis", chapters: [["Gn 1:1"]] },
   { osis: "Ps", name: "Psalm", chapters: Array.from({ length: 150 }, (_, c) => Array.from({ length: 40 }, (_, v) => `Ps ${c + 1}:${v + 1}`)) },
+  { osis: "Jude", name: "Jude", chapters: [Array.from({ length: 25 }, (_, v) => `Jd 1:${v + 1}`)] },
 ]);
 
 const kjv = Bible.load(dir, "KJV");
@@ -107,6 +108,11 @@ test("a verse number past the end of a chapter is missing, not swapped for the l
   assert.deepEqual(twenty.getPassage(found.passages[0]).map((v) => v.label), ["Matthew 2:4"]);
 });
 
+test("a verse number that no chapter reaches is reported", () => {
+  assert.deepEqual(findReferences("John 3:99", kjv), []);
+  assert.deepEqual(findMissing("John 3:99", kjv), ["John 3:99"]);
+});
+
 test("ordinary speech and found verses are not reported as missing", () => {
   assert.deepEqual(findMissing("the answer is 2 things", twenty), []);
   assert.deepEqual(findMissing("John 3:16", kjv), []);
@@ -119,30 +125,37 @@ test("Psalms use the translation's own numbering", () => {
 });
 
 test("switching finds the same verse in the new translation", () => {
-  const verse = kjv.getVerse(ref("Matt", 1, 1))!;
-  assert.equal(sameVerseIn(verse, twenty, INDEX).verse?.text, "Mt 1:1");
+  const verse = kjv.getVerse(ref("Jude", 1, 1))!;
+  assert.equal(sameVerseIn(verse, kjv, latin).verse?.text, "Jd 1:1");
 });
 
 test("switching explains when the new translation has no such verse", () => {
-  const result = sameVerseIn(kjv.getVerse(ref("John", 3, 16))!, twenty, INDEX);
+  const result = sameVerseIn(kjv.getVerse(ref("John", 3, 16))!, kjv, twenty);
   assert.equal(result.verse, undefined);
   assert.equal(result.reason, "John 3:16 is not in the Twentieth Century New Testament");
 });
 
 test("switching does not swap in a different psalm", () => {
-  const result = sameVerseIn(kjv.getVerse(ref("Ps", 23, 1))!, latin, INDEX);
+  const result = sameVerseIn(kjv.getVerse(ref("Ps", 23, 1))!, kjv, latin);
   assert.equal(result.verse, undefined);
   assert.match(result.reason ?? "", /numbers the Psalms differently/);
   // Other books are numbered alike.
-  assert.equal(sameVerseIn(kjv.getVerse(ref("Gen", 1, 1))!, latin, INDEX).verse?.text, "Gn 1:1");
+  assert.equal(sameVerseIn(kjv.getVerse(ref("Jude", 1, 1))!, kjv, latin).verse?.text, "Jd 1:1");
+});
+
+test("switching does not swap in a verse from a chapter that is divided differently", () => {
+  // Matthew 2 has 23 verses in the KJV and 4 here, so its verse 2 may be other words.
+  const result = sameVerseIn(kjv.getVerse(ref("Matt", 2, 2))!, kjv, twenty);
+  assert.equal(result.verse, undefined);
+  assert.equal(result.reason, "The Twentieth Century New Testament numbers the verses of Matthew 2 differently");
 });
 
 test("switching goes by the numbering of the verse on the TV, not of the last Bible chosen", () => {
   // The TV kept KJV Psalm 23 when the operator chose LATIN. Going back to the KJV is safe...
   const kept = kjv.getVerse(ref("Ps", 23, 1))!;
-  assert.equal(sameVerseIn(kept, kjv, INDEX).verse?.text, kept.text);
+  assert.equal(sameVerseIn(kept, kjv, kjv).verse?.text, kept.text);
   // ...and a psalm from LATIN stays put when the KJV is chosen.
-  assert.equal(sameVerseIn(latin.getVerse(ref("Ps", 23, 1))!, kjv, INDEX).verse, undefined);
+  assert.equal(sameVerseIn(latin.getVerse(ref("Ps", 23, 1))!, latin, kjv).verse, undefined);
 });
 
 test("the saved translation defaults to the KJV and is remembered", () => {

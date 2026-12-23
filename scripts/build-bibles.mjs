@@ -3,17 +3,19 @@
 //
 // Usage:  node scripts/build-bibles.mjs [--cache <folder>]
 //
-// The texts are downloaded from three public GitHub collections, each pinned to one exact
-// commit so that a rebuild always gives the same files. With --cache the downloads are kept
-// in that folder and reused.
+// Most texts come from three public GitHub collections, each pinned to one exact commit so that
+// a rebuild always gives the same files. The rest come from eBible.org, which updates its files
+// from time to time: the build stops if one has changed, so that the new text gets checked.
+// With --cache the downloads are kept in that folder and reused.
 //
 // Each file has the same shape as data/kjv.json (see build-kjv.mjs), gzipped. A verse that a
 // translation leaves out (for example Acts 8:37 in most modern Bibles) is an empty string, so
 // the verse numbers after it stay right. Books that a translation does not have are left out.
 
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { gzipSync } from "node:zlib";
+import { gzipSync, inflateRawSync } from "node:zlib";
 
 const SCROLLMAPPER = "scrollmapper/bible_databases/59b18c5af5845728c275d5b7178ad0d024172b1f/formats/json";
 const OPEN_BIBLES = "seven1m/open-bibles/3c3298f0e12b14f279c3080851e07745d8403d0a";
@@ -31,6 +33,8 @@ const PD = "Public domain";
 // Light updates of the KJV. See "Credits and licences" in the README.
 const KJV_BASED = "Public domain (in the UK, the Crown's rights in the KJV may also apply)";
 const CC0 = "CC0 (public domain dedication)";
+const BY = "CC BY 4.0 (creativecommons.org/licenses/by/4.0)";
+const BY_SA = "CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0)";
 
 const BIBLES = [
   // Modern English
@@ -46,11 +50,21 @@ const BIBLES = [
   { id: "CPDV", name: "Catholic Public Domain Version", group: "modern", licence: PD, credit: "Ronald L. Conte Jr., sacredbible.org", from: ["json", "CPDV"] },
   { id: "AKJV", name: "American King James Version", group: "modern", licence: KJV_BASED, credit: "Michael Peter (Stone) Engelbrite", from: ["json", "AKJV"], note: "The King James wording with modern spelling." },
   { id: "UKJV", name: "Updated King James Version", group: "modern", licence: KJV_BASED, credit: "I love Jesus (UKJV).", from: ["json", "UKJV"], note: "The King James wording with modern spelling." },
+  { id: "MSB", name: "Majority Standard Bible", group: "modern", licence: PD, credit: "Berean Bible Translation Committee, majoritybible.com", from: ["ebible", "engmsb", "fa4022334ff9500d97d5fbe81da189bfb1e2c4252f723fe0c2a4000f6838c40f"], note: "Like the Berean Standard Bible, with the New Testament from the Majority Text." },
+  { id: "WMB", name: "World Messianic Bible", group: "modern", licence: PD, credit: "eBible.org. World Messianic Bible is a trademark of eBible.org.", from: ["ebible", "engwmb", "2bc6b713abb61122373ee492b9594508bcc83f06ede0d6b41b923c13efe1a6a0"], note: "Uses Hebrew names such as Yeshua. Romans 16:25-27 is at Romans 14:24-26." },
+  { id: "WMBB", name: "World Messianic Bible, British Edition", group: "modern", licence: PD, credit: "eBible.org. World Messianic Bible is a trademark of eBible.org.", from: ["ebible", "engwmbb", "56eeed20a66ee90e15185f1931d477182ec338fcc283c0e523058598fec10aa3"], note: "Uses Hebrew names such as Yeshua. British spelling. Romans 16:25-27 is at Romans 14:24-26." },
+  { id: "LSV", name: "Literal Standard Version", group: "modern", licence: BY_SA, credit: "Literal Standard Version (LSV), © 2020 Covenant Press and the Covenant Christian Coalition. CC BY-SA 4.0. Brackets and line marks removed.", from: ["ebible", "englsv", "1836635de72b3d25f05062a81c0569553ba73ce59db260cc6d27362d9ca012fb"], note: "Very literal. Uses the name YHWH." },
+  { id: "FBV", name: "Free Bible Version", group: "modern", licence: BY_SA, credit: "Free Bible Version, © 2018 Dr. Jonathan Gallagher. CC BY-SA 4.0.", from: ["ebible", "engfbv", "ee186a4250b3ad0e18921bb40f0d70e48dae5d390470809024aca950fee631a2"], note: "Everyday modern English." },
+  { id: "ULB", name: "Unlocked Literal Bible", group: "modern", licence: BY_SA, credit: "Unlocked Literal Bible, © 2017 Door43 World Missions Community. CC BY-SA 4.0.", from: ["ebible", "engULB", "e1ab8ffcd24c5b8bda5cf6c4bdae549a00303edeae7183e81ebe80928a5056a7"] },
+  { id: "TCENT", name: "Text-Critical English New Testament", group: "modern", licence: BY, credit: "The Text-Critical English New Testament, © 2022 Robert Adam Boyd. CC BY 4.0.", from: ["ebible", "engtcent", "233b631c5e60c3ffb3031324cade8c065382fca3fcea9f5009dd55febc174800"], note: "Yoʋ, with a curved u, means more than one person. Romans 16:25-27 is at Romans 14:24-26." },
   { id: "LEB", name: "Lexham English Bible", group: "modern", licence: "Copyrighted, free to use under the Lexham licence", credit: "Scripture quotations marked (LEB) are from the Lexham English Bible. Copyright 2012 Logos Bible Software. Lexham is a registered trademark of Logos Bible Software.", from: ["json", "LEB"] },
   { id: "BBE", name: "Bible in Basic English", group: "modern", licence: "Public domain in the US", credit: "S. H. Hooke, editor", from: ["usfx", "eng-bbe"], note: "Uses a vocabulary of about 1,000 simple words." },
 
   // Classic English
   { id: "ASV", name: "American Standard Version", group: "classic", licence: PD, credit: "Public domain", from: ["json", "ASV"] },
+  { id: "RV", name: "Revised Version", group: "classic", licence: PD, credit: "Public domain", from: ["ebible", "eng-rv", "ef0d4062e62ea767ca1eb7f412360b9e3eac4539f709f9c4f0ead5bde43a93d7"] },
+  { id: "JPS", name: "Jewish Publication Society Bible (1917)", group: "classic", licence: PD, credit: "Jewish Publication Society", from: ["ebible", "engjps", "c9a7acf8cc9e966e8b0bab02d108ec8f451012bc6c8d2c771cf9fc4655d61173"] },
+  { id: "LEESER", name: "Leeser Bible", group: "classic", licence: PD, credit: "Isaac Leeser", from: ["ebible", "englee", "37097483b80308a0e21adc07300496802da66f22e03a9267b08111f75469c7cc"] },
   { id: "DARBY", name: "Darby Bible", group: "classic", licence: PD, credit: "John Nelson Darby", from: ["zefania", "eng-darby"] },
   { id: "YLT", name: "Young's Literal Translation", group: "classic", licence: PD, credit: "Robert Young", from: ["json", "YLT"] },
   { id: "DRC", name: "Douay-Rheims Bible (Challoner)", group: "classic", licence: PD, credit: "Revised by Bishop Richard Challoner", from: ["usfx", "eng-dra"] },
@@ -186,6 +200,14 @@ const CLEAN = {
   GENEVA: (t) => t.replace(/ (The (first|seconde?) Epistle|Vnto the|To Titus, elect|Written)[^.]*\b(written|from)\b.*$/, ""),
   HAWEIS: (t) => t.replace(/\\p/g, ""),
   LEB: (t) => t.replace(/<\/?[a-z]+>/g, ""),
+  // The Hebrew Bible's own verse numbers, such as (51-3), where they differ.
+  JPS: (t) => t.replace(/\(\d+[-:]\d+\)/g, ""),
+  LEESER: (t) => t.replace(/\(\d+[-:]\d+\)|[°•]/g, ""),
+  // Marks between lines of poetry.
+  LSV: (t) => t.replace(/\|\|/g, " "),
+  // The Hebrew word that follows "salvation" in brackets, and the mark in "Shavu`ot".
+  WMB: (t) => t.replace(/ \[yeshu`ah\]/g, "").replace(/`/g, "’"),
+  WMBB: (t) => t.replace(/ \[yeshu`ah\]/g, "").replace(/`/g, "’"),
   // Explanations that Noyes added in brackets, and the speakers' names in the Song of Solomon.
   // His other bracketed words are part of the sentence and stay.
   NOYES: (t) =>
@@ -232,6 +254,44 @@ async function download(path) {
     writeFileSync(file, text);
   }
   return text;
+}
+
+/** Downloads a zip from eBible.org and returns the Bible text inside it. */
+async function downloadEbible(id, sha256) {
+  const file = cache && join(cache, `${id}_usfx.zip`);
+  let zip;
+  if (file && existsSync(file)) zip = readFileSync(file);
+  else {
+    const res = await fetch(`https://ebible.org/Scriptures/${id}_usfx.zip`);
+    if (!res.ok) throw new Error(`Download failed (${res.status}): ${id}`);
+    zip = Buffer.from(await res.arrayBuffer());
+    if (file) {
+      mkdirSync(cache, { recursive: true });
+      writeFileSync(file, zip);
+    }
+  }
+  const found = createHash("sha256").update(zip).digest("hex");
+  if (found !== sha256) {
+    throw new Error(`eBible.org has changed ${id}. Check the new text and licence, then set its code to ${found}`);
+  }
+  return unzip(zip, `${id}_usfx.xml`);
+}
+
+/** Reads one text file out of a zip, using the list of contents at the zip's end. */
+function unzip(zip, name) {
+  const end = zip.lastIndexOf(Buffer.from("PK\x05\x06", "latin1"));
+  let at = zip.readUInt32LE(end + 16);
+  for (let left = zip.readUInt16LE(end + 10); left > 0; left--) {
+    const nameLength = zip.readUInt16LE(at + 28);
+    if (zip.toString("utf8", at + 46, at + 46 + nameLength) === name) {
+      const start = zip.readUInt32LE(at + 42);
+      const data = start + 30 + zip.readUInt16LE(start + 26) + zip.readUInt16LE(start + 28);
+      const packed = zip.subarray(data, data + zip.readUInt32LE(at + 20));
+      return (zip.readUInt16LE(at + 10) === 0 ? packed : inflateRawSync(packed)).toString("utf8");
+    }
+    at += 46 + nameLength + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
+  }
+  throw new Error(`${name} is not in the zip`);
 }
 
 // ---------- Reading the different formats ----------
@@ -363,19 +423,21 @@ const READERS = {
   usfx: [(f) => `${OPEN_BIBLES}/${f}.usfx.xml`, readUsfx, "github.com/seven1m/open-bibles"],
   osis: [(f) => `${OPEN_BIBLES}/${f}.osis.xml`, readOsis, "github.com/seven1m/open-bibles"],
   zefania: [(f) => `${OPEN_BIBLES}/${f}.zefania.xml`, readZefania, "github.com/seven1m/open-bibles"],
+  ebible: [undefined, readUsfx, "ebible.org"],
   "ebible-nt": [(f) => `${EBIBLE}/corpus/${f}.txt`, readEbibleNt, "github.com/BibleNLP/ebible"],
 };
 
 // ---------- Building ----------
 
 async function build(spec) {
-  const [format, file] = spec.from;
+  const [format, file, sha256] = spec.from;
   const [path, read] = READERS[format];
   const fixes = (FIXES[spec.id] ?? []).map(([ref, find, put]) => ({ ref, find, put, used: false }));
   const clean = CLEAN[spec.id] ?? ((t) => t);
 
   const chapters = BOOKS.map(() => []);
-  await read(await download(path(file)), (book, chapter, verse, raw) => {
+  const source = format === "ebible" ? await downloadEbible(file, sha256) : await download(path(file));
+  await read(source, (book, chapter, verse, raw) => {
     const ref = `${BOOKS[book].osis} ${chapter}:${verse}`;
     let text = raw;
     verse = RENUMBER[spec.id]?.[ref] ?? verse;

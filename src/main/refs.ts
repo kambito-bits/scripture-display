@@ -135,6 +135,8 @@ function getParser(bible: Bible): BcvParser {
   if (!parser) {
     parser = new bcv_parser();
     parser.set_options({ osis_compaction_strategy: "bcv", consecutive_combination_strategy: "separate" });
+    // Only check the book here. toRef checks chapters and verses against the chosen Bible itself.
+    parser.set_options({ passage_existence_strategy: "b" });
   }
   // Tells the parser which verse numbers exist, as Psalms are numbered differently in some Bibles.
   parser.set_options({ versification_system: bible.translation.psalms ?? "default" });

@@ -168,7 +168,9 @@ function setTranslation(id: string) {
   }
 
   if (liveVerse && bible !== from) {
-    const { verse, reason } = sameVerseIn(liveVerse, bible, listTranslations(DATA));
+    // The TV may still show an older choice of Bible, if an earlier switch had to leave it alone.
+    const source = liveVerse.translation === from.translation.id ? from : Bible.load(DATA, liveVerse.translation);
+    const { verse, reason } = sameVerseIn(liveVerse, source, bible);
     if (verse) showVerse(verse);
     else notice = `The TV still shows ${liveVerse.label} (${liveVerse.translation}). ${reason}.`;
   }

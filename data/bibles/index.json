@@ -126,6 +126,75 @@
     "note": "The King James wording with modern spelling."
   },
   {
+    "id": "MSB",
+    "name": "Majority Standard Bible",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Berean Bible Translation Committee, majoritybible.com",
+    "source": "ebible.org",
+    "note": "Like the Berean Standard Bible, with the New Testament from the Majority Text."
+  },
+  {
+    "id": "WMB",
+    "name": "World Messianic Bible",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "eBible.org. World Messianic Bible is a trademark of eBible.org.",
+    "source": "ebible.org",
+    "note": "Uses Hebrew names such as Yeshua. Romans 16:25-27 is at Romans 14:24-26."
+  },
+  {
+    "id": "WMBB",
+    "name": "World Messianic Bible, British Edition",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "eBible.org. World Messianic Bible is a trademark of eBible.org.",
+    "source": "ebible.org",
+    "note": "Uses Hebrew names such as Yeshua. British spelling. Romans 16:25-27 is at Romans 14:24-26."
+  },
+  {
+    "id": "LSV",
+    "name": "Literal Standard Version",
+    "group": "modern",
+    "scope": "full",
+    "licence": "CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0)",
+    "credit": "Literal Standard Version (LSV), © 2020 Covenant Press and the Covenant Christian Coalition. CC BY-SA 4.0. Brackets and line marks removed.",
+    "source": "ebible.org",
+    "note": "Very literal. Uses the name YHWH."
+  },
+  {
+    "id": "FBV",
+    "name": "Free Bible Version",
+    "group": "modern",
+    "scope": "full",
+    "licence": "CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0)",
+    "credit": "Free Bible Version, © 2018 Dr. Jonathan Gallagher. CC BY-SA 4.0.",
+    "source": "ebible.org",
+    "note": "Everyday modern English."
+  },
+  {
+    "id": "ULB",
+    "name": "Unlocked Literal Bible",
+    "group": "modern",
+    "scope": "full",
+    "licence": "CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0)",
+    "credit": "Unlocked Literal Bible, © 2017 Door43 World Missions Community. CC BY-SA 4.0.",
+    "source": "ebible.org"
+  },
+  {
+    "id": "TCENT",
+    "name": "Text-Critical English New Testament",
+    "group": "modern",
+    "scope": "nt",
+    "licence": "CC BY 4.0 (creativecommons.org/licenses/by/4.0)",
+    "credit": "The Text-Critical English New Testament, © 2022 Robert Adam Boyd. CC BY 4.0.",
+    "source": "ebible.org",
+    "note": "Yoʋ, with a curved u, means more than one person. Romans 16:25-27 is at Romans 14:24-26."
+  },
+  {
     "id": "ASV",
     "name": "American Standard Version",
     "group": "classic",
@@ -133,6 +202,33 @@
     "licence": "Public domain",
     "credit": "Public domain",
     "source": "github.com/scrollmapper/bible_databases"
+  },
+  {
+    "id": "RV",
+    "name": "Revised Version",
+    "group": "classic",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Public domain",
+    "source": "ebible.org"
+  },
+  {
+    "id": "JPS",
+    "name": "Jewish Publication Society Bible (1917)",
+    "group": "classic",
+    "scope": "ot",
+    "licence": "Public domain",
+    "credit": "Jewish Publication Society",
+    "source": "ebible.org"
+  },
+  {
+    "id": "LEESER",
+    "name": "Leeser Bible",
+    "group": "classic",
+    "scope": "ot",
+    "licence": "Public domain",
+    "credit": "Isaac Leeser",
+    "source": "ebible.org"
   },
   {
     "id": "DARBY",

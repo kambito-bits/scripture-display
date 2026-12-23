@@ -195,14 +195,19 @@ export function notInMessage(what: string, bible: Bible): string {
 }
 
 /**
- * Finds `verse` again in another translation, `to`. Gives a reason instead when it
- * cannot be swapped safely. `all` is the list from listTranslations.
+ * Finds `verse`, which came from the Bible `from`, again in the Bible `to`. Gives a reason
+ * instead when the same number could be different words in the new Bible.
  */
-export function sameVerseIn(verse: Verse, to: Bible, all: TranslationInfo[]): { verse?: Verse; reason?: string } {
-  const psalms = all.find((t) => t.id === verse.translation)?.psalms;
-  if (verse.ref.book === "Ps" && psalms !== to.translation.psalms) {
-    return { reason: `${withThe(to.translation.name)} numbers the Psalms differently`.replace(/^t/, "T") };
+export function sameVerseIn(verse: Verse, from: Bible, to: Bible): { verse?: Verse; reason?: string } {
+  const { book, chapter } = verse.ref;
+  const name = withThe(to.translation.name).replace(/^t/, "T");
+  if (book === "Ps" && from.translation.psalms !== to.translation.psalms) {
+    return { reason: `${name} numbers the Psalms differently` };
   }
   const found = to.getVerse(verse.ref);
-  return found ? { verse: found } : { reason: notInMessage(verse.label, to) };
+  if (!found) return { reason: notInMessage(verse.label, to) };
+  if (from.verseCount(book, chapter) !== to.verseCount(book, chapter)) {
+    return { reason: `${name} numbers the verses of ${verse.label.replace(/:\d+$/, "")} differently` };
+  }
+  return { verse: found };
 }
