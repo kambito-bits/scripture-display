@@ -2,6 +2,7 @@
 
 export interface VerseRef { book: string; chapter: number; verse: number }
 export interface Verse { ref: VerseRef; label: string; text: string }
+export interface Slide { label: string; verses: Verse[]; screen: number; screens: number }
 export interface SearchResult { matched: string; verses: Verse[] }
 export interface DisplayInfo { id: number; label: string; isPrimary: boolean; inUse: boolean }
 export interface DisplayState { displays: DisplayInfo[]; outputOpen: boolean }
@@ -16,9 +17,11 @@ export interface Settings {
 
 export interface Api {
   search(text: string): Promise<SearchResult[]>;
-  neighbour(ref: VerseRef, direction: "next" | "previous"): Promise<Verse | null>;
   translation(): Promise<{ id: string; name: string }>;
-  show(verse: Verse): Promise<void>;
+  /** Puts these verses on the TV together, split over several screens if they are long. */
+  show(verses: Verse[]): Promise<void>;
+  /** Moves the TV on or back. `from` is where to count from when nothing is showing. */
+  move(direction: "next" | "previous", count: number, from?: VerseRef): Promise<void>;
   clear(): Promise<void>;
   getSettings(): Promise<Settings>;
   updateSettings(patch: Partial<Settings>): Promise<Settings>;
@@ -26,7 +29,7 @@ export interface Api {
   listDisplays(): Promise<DisplayState>;
   openOutput(displayId: number | null): Promise<void>;
   closeOutput(): Promise<void>;
-  onShow(fn: (verse: Verse) => void): () => void;
+  onShow(fn: (slide: Slide) => void): () => void;
   onClear(fn: () => void): () => void;
   onStyle(fn: (style: Settings) => void): () => void;
   onDisplays(fn: (state: DisplayState) => void): () => void;

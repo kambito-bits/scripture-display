@@ -11,10 +11,11 @@ function on(channel: string, listener: (payload: any) => void) {
 
 contextBridge.exposeInMainWorld("api", {
   search: (text: string) => ipcRenderer.invoke("bible:search", text),
-  neighbour: (ref: unknown, direction: "next" | "previous") => ipcRenderer.invoke("bible:neighbour", ref, direction),
   translation: () => ipcRenderer.invoke("bible:translation"),
 
-  show: (verse: unknown) => ipcRenderer.invoke("output:show", verse),
+  show: (verses: unknown) => ipcRenderer.invoke("output:show", verses),
+  move: (direction: "next" | "previous", count: number, from?: unknown) =>
+    ipcRenderer.invoke("output:move", direction, count, from),
   clear: () => ipcRenderer.invoke("output:clear"),
 
   getSettings: () => ipcRenderer.invoke("settings:get"),
@@ -25,7 +26,7 @@ contextBridge.exposeInMainWorld("api", {
   openOutput: (displayId: number | null) => ipcRenderer.invoke("displays:open", displayId),
   closeOutput: () => ipcRenderer.invoke("displays:close"),
 
-  onShow: (fn: (verse: any) => void) => on("output:show", fn),
+  onShow: (fn: (slide: any) => void) => on("output:show", fn),
   onClear: (fn: () => void) => on("output:clear", fn),
   onStyle: (fn: (style: any) => void) => on("output:style", fn),
   onDisplays: (fn: (info: any) => void) => on("displays:changed", fn),

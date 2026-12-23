@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { autoUpdater } from "electron-updater";
 import { Bible, Verse, VerseRef } from "./bible";
+import { Direction, Presenter, Slide } from "./presenter";
 import { findReferences } from "./refs";
 import { SettingsStore, Settings } from "./settings";
 
@@ -20,8 +21,8 @@ let bible: Bible;
 let settings: SettingsStore;
 let controlWindow: BrowserWindow | null = null;
 let outputWindow: BrowserWindow | null = null;
-/** What is on the TV right now, so a re-opened output window can show it again. */
-let liveVerse: Verse | null = null;
+/** Keeps track of what is on the TV right now, and where "next" and "previous" lead. */
+const presenter = new Presenter(() => bible);
 
 function webPreferences() {
   return {
@@ -96,7 +97,9 @@ function openOutputWindow(display: Display | undefined) {
     outputWindow?.show();
     if (onTv) outputWindow?.setFullScreen(true);
     pushStyle();
-    if (liveVerse) outputWindow?.webContents.send("output:show", liveVerse);
+    // A re-opened verse window shows what was on the TV before.
+    const slide = presenter.current();
+    if (slide) outputWindow?.webContents.send("output:show", slide);
     controlWindow?.focus();
   });
   outputWindow.on("closed", () => {
@@ -106,6 +109,20 @@ function openOutputWindow(display: Display | undefined) {
 
   if (display) settings.update({ outputDisplayId: display.id });
   notifyDisplays();
+}
+
+/** Sends a slide to both windows. With null (nowhere to go) the TV stays as it is. */
+function pushSlide(slide: Slide | null) {
+  if (!slide) return;
+  outputWindow?.webContents.send("output:show", slide);
+  controlWindow?.webContents.send("output:show", slide);
+}
+
+/** Moves the TV by `count` verses. `from` is where to count from when nothing is showing. */
+function moveBy(direction: Direction, count: number, from?: VerseRef): Slide | null {
+  const slide = presenter.move(direction, count, from);
+  pushSlide(slide);
+  return slide;
 }
 
 /** Sends background and text settings to both windows' views of the output. */
@@ -150,24 +167,21 @@ function registerIpc() {
     }));
   });
 
-  ipcMain.handle("bible:neighbour", (_e, ref: VerseRef, direction: "next" | "previous") => {
-    const target = direction === "next" ? bible.next(ref) : bible.previous(ref);
-    return target ? bible.getVerse(target) ?? null : null;
-  });
-
   ipcMain.handle("bible:translation", () => ({
     id: bible.translation.id,
     name: bible.translation.name,
   }));
 
-  ipcMain.handle("output:show", (_e, verse: Verse) => {
-    liveVerse = verse;
-    outputWindow?.webContents.send("output:show", verse);
-    controlWindow?.webContents.send("output:show", verse);
+  ipcMain.handle("output:show", (_e, verses: Verse[]) => {
+    pushSlide(presenter.show(verses));
+  });
+
+  ipcMain.handle("output:move", (_e, direction: Direction, count: number, from?: VerseRef) => {
+    moveBy(direction, count, from);
   });
 
   ipcMain.handle("output:clear", () => {
-    liveVerse = null;
+    presenter.clear();
     outputWindow?.webContents.send("output:clear");
     controlWindow?.webContents.send("output:clear");
   });

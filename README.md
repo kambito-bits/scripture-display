@@ -16,11 +16,15 @@ sermon into the search box and it will find every reference in it.
 
 | Key | What it does |
 | --- | --- |
-| Space or Enter | Show the selected verse |
+| Space or Enter | Show the selected verse, or several verses together |
 | Esc | Clear the TV (background only) |
-| ← → | Previous / next verse, straight to the TV |
+| ← → | Previous / next verse (or screen, for a long passage), straight to the TV |
 | ↑ ↓ | Move through the list |
+| Shift + ↑ ↓ | Select several verses (or click one, then Shift + click another) |
 | / or Ctrl+F | Jump to the search box |
+
+Several verses are shown as one block of text. A long passage is split over as many screens as it
+needs, so the text stays big enough to read.
 
 With no TV plugged in, the verse screen opens as a normal window so you can try things out.
 
@@ -45,10 +49,10 @@ npm run dist     # build the Windows installer into release/ (on Windows)
 
 | Folder | What is in it |
 | --- | --- |
-| `src/main/` | The main process: windows, Bible lookup (`bible.ts`), reference finder (`refs.ts`), settings |
+| `src/main/` | The main process: windows, Bible lookup (`bible.ts`), reference finder (`refs.ts`), what is on the TV (`presenter.ts`), settings |
 | `src/renderer/` | The two windows: `control.*` (laptop) and `output.*` (TV); `stage.*` is shared |
 | `data/kjv.json` | KJV text (31,102 verses), made by `npm run data:kjv` |
-| `test/` | Tests for the reference finder and Bible lookup |
+| `test/` | Tests for the reference finder, Bible lookup and moving through verses |
 | `.github/workflows/` | `ci.yml` runs tests; `release.yml` builds the installer |
 
 ### Making a release

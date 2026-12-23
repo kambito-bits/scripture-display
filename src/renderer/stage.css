@@ -54,8 +54,18 @@
 .stage .verse-text {
   line-height: 1.35;
   text-shadow: 0 0.3cqh 1.2cqh rgba(0, 0, 0, 0.7);
+  max-width: 100%;
   max-height: 72cqh;
   overflow: hidden;
+}
+
+/* Verse numbers, only used when several verses are shown together. */
+.stage .verse-text sup {
+  margin-right: 0.25em;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 0.5em;
+  line-height: 0; /* keeps the lines of text evenly spaced */
+  opacity: 0.75;
 }
 
 .stage .verse-ref {
