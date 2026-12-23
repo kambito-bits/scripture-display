@@ -24,6 +24,54 @@ sermon into the search box and it will find every reference in it.
 
 With no TV plugged in, the verse screen opens as a normal window so you can try things out.
 
+## Choosing a Bible
+
+Pick a translation from the **Bible** list at the top of the window. The app remembers your choice,
+and everything works without the internet. If a verse is on the TV when you switch, it changes to the
+same verse in the new translation. The initials after the reference on the TV show which Bible it is.
+
+Some Bibles leave out a few verses or whole books. The app tells you when a verse isn't there,
+and never shows a different one in its place.
+
+**Modern**
+
+| Bible | Contains | Notes |
+| --- | --- | --- |
+| Berean Standard Bible (BSB) | Whole Bible |  |
+| World English Bible (WEB) | Whole Bible | Uses the name Yahweh. Romans 16:25-27 is at Romans 14:24-26. |
+| World English Bible, British Edition (WEBBE) | Whole Bible | British spelling, and LORD in place of Yahweh. Romans 16:25-27 is at Romans 14:24-26. |
+| New Heart English Bible (NHEB) | Whole Bible |  |
+| New Heart English Bible, Jehovah Edition (NHEBJE) | Whole Bible | Uses the name Jehovah. |
+| New Heart English Bible, Messianic Edition (NHEBME) | Whole Bible | Uses Hebrew names such as Yeshua. |
+| Open English Bible (US spelling) (OEB) | Some books | Unfinished: the New Testament, Psalms and some shorter Old Testament books. |
+| Open English Bible (UK spelling) (OEBCW) | Some books | Unfinished: the New Testament, Psalms and some shorter Old Testament books. |
+| A Conservative Version (ACV) | Whole Bible |  |
+| Catholic Public Domain Version (CPDV) | Whole Bible |  |
+| American King James Version (AKJV) | Whole Bible | The King James wording with modern spelling. |
+| Updated King James Version (UKJV) | Whole Bible | The King James wording with modern spelling. |
+
+**Classic**
+
+| Bible | Contains | Notes |
+| --- | --- | --- |
+| King James Version (KJV) | Whole Bible |  |
+| American Standard Version (ASV) | Whole Bible |  |
+| Darby Bible (DARBY) | Whole Bible |  |
+| Young's Literal Translation (YLT) | Whole Bible |  |
+| Douay-Rheims Bible (Challoner) (DRC) | Whole Bible |  |
+| Webster Bible (WEBSTER) | Whole Bible |  |
+| Rotherham's Emphasized Bible (ROTHERHAM) | Whole Bible | Extra commas and dashes mark words to stress when reading aloud. |
+| Geneva Bible (GENEVA) | Whole Bible | Original 1599 spelling. |
+| Noyes Bible (NOYES) | Some books | Job to Malachi and the New Testament. |
+| Twentieth Century New Testament (TCNT) | New Testament |  |
+| Anderson New Testament (ANDERSON) | New Testament |  |
+| Haweis New Testament (HAWEIS) | New Testament |  |
+| Tyndale New Testament (TYNDALE) | New Testament | Original spelling from the 1500s. |
+| Wycliffe Bible (WYCLIFFE) | Whole Bible | Middle English, with its original spelling. |
+
+The Douay-Rheims, Catholic Public Domain Version and Wycliffe Bible follow the Latin numbering, where
+"The Lord is my shepherd" is Psalm 22, not 23.
+
 ## Downloading
 
 Each version is published on the repository's **Releases** page as `Scripture-Display-Setup-x.y.z.exe`.
@@ -48,6 +96,7 @@ npm run dist     # build the Windows installer into release/ (on Windows)
 | `src/main/` | The main process: windows, Bible lookup (`bible.ts`), reference finder (`refs.ts`), settings |
 | `src/renderer/` | The two windows: `control.*` (laptop) and `output.*` (TV); `stage.*` is shared |
 | `data/kjv.json` | KJV text (31,102 verses), made by `npm run data:kjv` |
+| `data/bibles/` | Every other translation, compressed, and `index.json`, the list the app shows. Made by `node scripts/build-bibles.mjs` |
 | `test/` | Tests for the reference finder and Bible lookup |
 | `.github/workflows/` | `ci.yml` runs tests; `release.yml` builds the installer |
 
@@ -62,7 +111,17 @@ Pull requests also build the installer: open the run under the **Actions** tab a
 
 ## Credits and licences
 
-- Bible text: King James Version (1769), from [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases).
-  The KJV is public domain in most countries. In the UK, rights are held by the Crown and
-  administered by Cambridge University Press; written permission should be sought before selling the app in the UK.
+- Bible texts: from [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases),
+  [seven1m/open-bibles](https://github.com/seven1m/open-bibles) and
+  [BibleNLP/ebible](https://github.com/BibleNLP/ebible) (Tyndale only). The licence, credit and source
+  of each one are in `data/bibles/index.json`.
+- **King James Version in the UK:** the KJV is public domain in most countries. In the UK, rights are held
+  by the Crown and administered by Cambridge University Press; written permission should be sought before
+  selling the app in the UK. Ask about the American and Updated King James Versions and the Webster Bible
+  in the same letter, because they are light revisions of the KJV.
+- "World English Bible" is a trademark of eBible.org. Don't change its wording and keep the name.
+- **Left out on purpose:** the Bible in Basic English (public domain in the US, but probably still in
+  copyright in the UK) and the Lexham English Bible (free to give away, with conditions if the app is sold).
+- **NIV, ESV, NKJV, NLT and other copyrighted Bibles** need a licence from their publisher. Never add
+  their text to this repository or the installer without one.
 - Reference parsing: [Bible Passage Reference Parser](https://github.com/openbibleinfo/Bible-Passage-Reference-Parser) by OpenBible.info (MIT licence).

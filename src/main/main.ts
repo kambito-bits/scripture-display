@@ -7,8 +7,8 @@ import { app, BrowserWindow, dialog, ipcMain, screen, Display } from "electron";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { autoUpdater } from "electron-updater";
-import { Bible, Verse, VerseRef } from "./bible";
-import { findReferences } from "./refs";
+import { Bible, listTranslations, notInMessage, sameVerseIn, Verse, VerseRef } from "./bible";
+import { findMissing, findReferences } from "./refs";
 import { SettingsStore, Settings } from "./settings";
 
 // The app folder (where package.json is), both when developing and once installed.
@@ -142,6 +142,39 @@ function notifyDisplays() {
   });
 }
 
+/** The chosen translation's details, for the control window. */
+function currentTranslation() {
+  return listTranslations(DATA).find((t) => t.id === bible.translation.id);
+}
+
+/** Puts a verse on the TV. */
+function showVerse(verse: Verse) {
+  liveVerse = verse;
+  outputWindow?.webContents.send("output:show", verse);
+  controlWindow?.webContents.send("output:show", verse);
+}
+
+/** Switches Bible, and swaps the verse on the TV for the same verse in the new one. */
+function setTranslation(id: string) {
+  const from = bible;
+  let notice = "";
+  try {
+    if (!listTranslations(DATA).some((t) => t.id === id)) throw new Error(`Unknown translation: ${id}`);
+    bible = Bible.load(DATA, id);
+    settings.update({ translationId: id });
+  } catch {
+    bible = from;
+    notice = `That Bible could not be opened. Still using the ${from.translation.name}.`;
+  }
+
+  if (liveVerse && bible !== from) {
+    const { verse, reason } = sameVerseIn(liveVerse, bible, listTranslations(DATA));
+    if (verse) showVerse(verse);
+    else notice = `The TV still shows ${liveVerse.label} (${liveVerse.translation}). ${reason}.`;
+  }
+  controlWindow?.webContents.send("translation:changed", { translation: currentTranslation(), notice });
+}
+
 function registerIpc() {
   ipcMain.handle("bible:search", (_e, text: string) => {
     return findReferences(String(text), bible).map((found) => ({
@@ -155,16 +188,16 @@ function registerIpc() {
     return target ? bible.getVerse(target) ?? null : null;
   });
 
-  ipcMain.handle("bible:translation", () => ({
-    id: bible.translation.id,
-    name: bible.translation.name,
-  }));
+  // Messages such as "Genesis is not in the Twentieth Century New Testament".
+  ipcMain.handle("bible:missing", (_e, text: string) =>
+    findMissing(String(text), bible).map((what) => notInMessage(what, bible)),
+  );
 
-  ipcMain.handle("output:show", (_e, verse: Verse) => {
-    liveVerse = verse;
-    outputWindow?.webContents.send("output:show", verse);
-    controlWindow?.webContents.send("output:show", verse);
-  });
+  ipcMain.handle("bible:translation", () => currentTranslation());
+  ipcMain.handle("bible:translations", () => listTranslations(DATA));
+  ipcMain.handle("bible:setTranslation", (_e, id: string) => setTranslation(String(id)));
+
+  ipcMain.handle("output:show", (_e, verse: Verse) => showVerse(verse));
 
   ipcMain.handle("output:clear", () => {
     liveVerse = null;
@@ -229,8 +262,8 @@ if (!app.requestSingleInstanceLock()) {
   app.on("second-instance", () => controlWindow?.focus());
 
   app.whenReady().then(() => {
-    bible = Bible.load(DATA, "KJV");
     settings = new SettingsStore(join(app.getPath("userData"), "settings.json"));
+    bible = Bible.loadOrKjv(DATA, settings.get().translationId);
     registerIpc();
     createControlWindow();
     openOutputWindow(chooseOutputDisplay());

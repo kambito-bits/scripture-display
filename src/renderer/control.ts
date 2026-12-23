@@ -1,5 +1,5 @@
 // The operator's window on the laptop.
-import type { Verse, Settings, DisplayState } from "./api";
+import type { Verse, Settings, DisplayState, TranslationInfo } from "./api";
 import { BACKGROUNDS, setupStage, applyStyle, showVerse, clearVerse } from "./stage.js";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -13,8 +13,13 @@ const textScale = $<HTMLInputElement>("text-scale");
 const textPosition = $<HTMLSelectElement>("text-position");
 const displaySelect = $<HTMLSelectElement>("display");
 const displayNote = $("display-note");
+const translationSelect = $<HTMLSelectElement>("translation");
+const notice = $("notice");
 
+/** The chosen Bible's id. */
 let translation = "KJV";
+/** The text last searched for, so it can be looked up again in another Bible. */
+let lastSearch = "";
 /** Verses currently listed, in order. */
 let listed: Verse[] = [];
 let selectedIndex = -1;
@@ -28,12 +33,27 @@ const sameRef = (a: Verse | null, b: Verse | null) =>
 async function runSearch() {
   const text = searchInput.value.trim();
   if (!text) return;
-  const found = await window.api.search(text);
+  lastSearch = text;
+  setNotice("");
+  await listResults(text);
+  results.focus();
+}
+
+/** Looks `text` up in the chosen Bible and lists the verses. Selects `keep` if it is among them. */
+async function listResults(text: string, keep: Verse | null = null) {
+  const [found, missing] = await Promise.all([window.api.search(text), window.api.missing(text)]);
   results.innerHTML = "";
   listed = [];
   selectedIndex = -1;
 
+  for (const message of missing) {
+    const row = document.createElement("div");
+    row.className = "empty";
+    row.textContent = `${message}.`;
+    results.appendChild(row);
+  }
   if (found.length === 0) {
+    if (missing.length) return;
     results.innerHTML = `<div class="empty">No Bible reference found in that text. Try a book name and numbers, like "Psalm 23".</div>`;
     return;
   }
@@ -62,8 +82,8 @@ async function runSearch() {
       results.appendChild(row);
     }
   }
-  select(0);
-  results.focus();
+  select(Math.max(0, listed.findIndex((v) => sameRef(v, keep))));
+  markLive();
 }
 
 function select(index: number) {
@@ -77,7 +97,8 @@ function select(index: number) {
 
 function markLive() {
   results.querySelectorAll<HTMLElement>(".verse-row").forEach((row) => {
-    row.classList.toggle("live", sameRef(listed[Number(row.dataset.index)], live));
+    const verse = listed[Number(row.dataset.index)];
+    row.classList.toggle("live", sameRef(verse, live) && verse.translation === live?.translation);
   });
 }
 
@@ -85,12 +106,19 @@ function markLive() {
 
 function showSelected() {
   const verse = listed[selectedIndex];
-  if (verse) window.api.show(verse);
+  if (!verse) return;
+  setNotice("");
+  window.api.show(verse);
 }
 
 async function step(direction: "next" | "previous") {
   const from = live ?? listed[selectedIndex];
   if (!from) return;
+  if (from.translation !== translation) {
+    // The TV kept its verse when the Bible was switched, so "next" could jump somewhere else.
+    setNotice(`The TV still shows ${from.label} (${from.translation}). Show a verse from the list first.`);
+    return;
+  }
   const verse = await window.api.neighbour(from.ref, direction);
   if (!verse) return;
   const i = listed.findIndex((v) => sameRef(v, verse));
@@ -101,15 +129,58 @@ async function step(direction: "next" | "previous") {
 window.api.onShow((verse) => {
   live = verse;
   liveLabel.textContent = verse.label;
-  showVerse(preview, verse, translation);
+  showVerse(preview, verse);
   markLive();
 });
 
 window.api.onClear(() => {
   live = null;
   liveLabel.textContent = "Nothing showing";
+  setNotice("");
   clearVerse(preview);
   markLive();
+});
+
+// ---------- Choosing a Bible ----------
+
+const SCOPES = { full: "", nt: "New Testament only", ot: "Old Testament only", partial: "Some books only" };
+
+function setNotice(text: string) {
+  notice.textContent = text;
+  notice.hidden = !text;
+}
+
+function renderTranslations(all: TranslationInfo[]) {
+  translationSelect.innerHTML = "";
+  for (const [group, title] of [["modern", "Modern"], ["classic", "Classic"]]) {
+    const box = document.createElement("optgroup");
+    box.label = title;
+    for (const t of all.filter((one) => one.group === group)) {
+      const option = document.createElement("option");
+      option.value = t.id;
+      option.textContent = [t.name, SCOPES[t.scope]].filter(Boolean).join(" - ");
+      box.appendChild(option);
+    }
+    if (box.children.length) translationSelect.appendChild(box);
+  }
+}
+
+function applyTranslation(t: TranslationInfo) {
+  translation = t.id;
+  translationSelect.value = t.id;
+  $("bible-note").textContent = [t.note, t.credit].filter(Boolean).join(" ");
+}
+
+translationSelect.addEventListener("change", () => {
+  // Give the keyboard back to the verse list, so the arrow keys don't change Bible again.
+  results.focus();
+  window.api.setTranslation(translationSelect.value);
+});
+
+window.api.onTranslation(async (change) => {
+  applyTranslation(change.translation);
+  setNotice(change.notice);
+  if (lastSearch) await listResults(lastSearch, listed[selectedIndex] ?? null);
 });
 
 // ---------- Background and text settings ----------
@@ -224,9 +295,9 @@ document.addEventListener("keydown", (e) => {
 // ---------- Start up ----------
 
 setupStage(preview);
-window.api.translation().then((t) => {
-  translation = t.id;
-  $("translation").textContent = t.name;
+window.api.translations().then((all) => {
+  renderTranslations(all);
+  return window.api.translation().then(applyTranslation);
 });
 window.api.getSettings().then(applySettings);
 window.api.listDisplays().then(renderDisplays);
