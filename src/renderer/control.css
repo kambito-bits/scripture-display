@@ -30,7 +30,9 @@ header {
 h1 { font-size: 16px; margin: 0; font-weight: 600; }
 .spacer { flex: 1; }
 .hint { color: var(--muted); font-size: 12px; }
-.pill { border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; font-size: 12px; color: var(--muted); }
+h1, .bible-picker { white-space: nowrap; }
+.bible-picker { font-size: 12px; color: var(--muted); }
+.bible-picker select { flex: none; width: 380px; padding: 5px 8px; font-size: 13px; }
 
 main {
   flex: 1;
@@ -73,6 +75,7 @@ button.primary { background: var(--accent); color: #1a1205; border-color: var(--
 button:disabled { opacity: 0.45; cursor: default; }
 
 .tip { color: var(--muted); font-size: 12px; margin: 0; }
+.notice { margin: 0; padding: 8px 12px; border: 1px solid var(--accent); border-radius: 8px; font-size: 13px; }
 .muted { color: var(--muted); }
 
 .results {

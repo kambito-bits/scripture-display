@@ -124,7 +124,7 @@ function hotwords() {
   }
   const commands = ["next verse", "next verses", "previous verse", "last verse", "go back a verse", "go back one verse", "chapter", "verse"];
   for (const direction of ["next", "previous", "last", "go back"]) {
-    for (const n of small) commands.push(`${direction} ${n} verses`);
+    for (const n of [...small, ...large]) commands.push(`${direction} ${n} verses`);
   }
   // The model writes capitals at the start of a sentence, so list both spellings.
   for (const phrase of commands) list.push(phrase, phrase[0].toUpperCase() + phrase.slice(1));

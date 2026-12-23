@@ -79,7 +79,7 @@ export function fitText(stage: HTMLElement): void {
 }
 
 /** Writes the slide's verses and reference onto the stage. */
-function writeSlide(stage: HTMLElement, slide: Slide, translation: string): void {
+function writeSlide(stage: HTMLElement, slide: Slide): void {
   const text = stage.querySelector<HTMLElement>(".verse-text")!;
   text.replaceChildren();
   slide.verses.forEach((verse, i) => {
@@ -93,7 +93,7 @@ function writeSlide(stage: HTMLElement, slide: Slide, translation: string): void
     text.append(verse.text);
   });
 
-  const parts = [slide.label, translation];
+  const parts = [slide.label, slide.verses[0].translation];
   if (slide.screens > 1) parts.push(`${slide.screen} of ${slide.screens}`);
   stage.querySelector<HTMLElement>(".verse-ref")!.textContent = parts.join(" · ");
   fitText(stage);
@@ -105,11 +105,11 @@ let fading: number | undefined;
 /** Writes the slide that comes in after the fade. A newer slide replaces it, so the last one wins. */
 let writeNext: () => void;
 
-export function showSlide(stage: HTMLElement, slide: Slide, translation = "KJV"): void {
+export function showSlide(stage: HTMLElement, slide: Slide): void {
   const box = stage.querySelector<HTMLElement>(".verse")!;
   writeNext = () => {
     fading = undefined;
-    writeSlide(stage, slide, translation);
+    writeSlide(stage, slide);
     box.classList.add("visible");
   };
   if (box.classList.contains("visible")) {

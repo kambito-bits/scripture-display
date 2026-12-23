@@ -61,6 +61,25 @@ export class Presenter {
     return this.show(verses);
   }
 
+  /**
+   * Swaps every verse of the passage for the one `find` gives back, staying at the same place.
+   * If any verse has none, changes nothing and returns the reason.
+   */
+  translate(find: (verse: Verse) => { verse?: Verse; reason?: string }): string | undefined {
+    const place = this.screens[this.index]?.[0];
+    if (!place) return undefined;
+    const verses: Verse[] = [];
+    for (const old of this.screens.flat()) {
+      const { verse, reason } = find(old);
+      if (!verse) return reason ?? `${old.label} is not there`;
+      verses.push(verse);
+    }
+    this.show(verses);
+    // The new wording can be longer or shorter, so the verse may now be on another screen.
+    this.index = Math.max(0, this.screens.findIndex((s) => s.some((v) => sameRef(v.ref, place.ref))));
+    return undefined;
+  }
+
   clear(): void {
     this.screens = [];
     this.index = 0;

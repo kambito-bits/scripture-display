@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
-import { Bible, VerseRef } from "../src/main/bible";
+import { Bible, sameVerseIn, VerseRef } from "../src/main/bible";
 import { Presenter, SCREEN_CHARS, Slide } from "../src/main/presenter";
 
 const kjv = Bible.load(join(__dirname, "..", "..", "data"), "KJV");
@@ -162,4 +162,24 @@ test("moving uses the translation chosen now", () => {
   p.show([bible.getVerse(ref("Gen", 1, 1))!]);
   bible = tinyBible(["new one", "new two"]);
   assert.equal(p.move("next", 1)?.verses[0].text, "new two");
+});
+
+test("switching Bible keeps the place in a long passage", () => {
+  const web = Bible.load(join(__dirname, "..", "..", "data"), "WEB");
+  const p = showing(ref("John", 3, 16));
+  p.move("next", 10);
+  const before = p.move("next", 1)!;
+  assert.equal(p.translate((v) => sameVerseIn(v, kjv, web)), undefined);
+  const after = p.current()!;
+  assert.ok(after.verses.some((v) => v.label === before.verses[0].label));
+  assert.ok(after.verses.every((v) => v.translation === "WEB"));
+  assert.ok(after.screens > 1);
+});
+
+test("the TV is left alone when the new Bible does not have every verse", () => {
+  const p = showing(ref("John", 3, 16), ref("John", 3, 18));
+  const before = p.current();
+  const reason = p.translate((v) => (v.ref.verse === 17 ? { reason: "Not there" } : { verse: v }));
+  assert.equal(reason, "Not there");
+  assert.deepEqual(p.current(), before);
 });

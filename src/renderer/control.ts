@@ -1,5 +1,5 @@
 // The operator's window on the laptop.
-import type { Verse, Slide, Settings, DisplayState, SpeechStatus } from "./api";
+import type { Verse, Slide, Settings, DisplayState, SpeechStatus, TranslationInfo } from "./api";
 import { BACKGROUNDS, setupStage, applyStyle, showSlide, clearStage } from "./stage.js";
 import { startMic, stopMic, listMics } from "./mic.js";
 
@@ -14,8 +14,13 @@ const textScale = $<HTMLInputElement>("text-scale");
 const textPosition = $<HTMLSelectElement>("text-position");
 const displaySelect = $<HTMLSelectElement>("display");
 const displayNote = $("display-note");
+const translationSelect = $<HTMLSelectElement>("translation");
+const notice = $("notice");
 
+/** The chosen Bible's id. */
 let translation = "KJV";
+/** The text last searched for, so it can be looked up again in another Bible. */
+let lastSearch = "";
 /** Verses currently listed, in order. */
 let listed: Verse[] = [];
 let selectedIndex = -1;
@@ -30,13 +35,49 @@ const sameRef = (a: Verse, b: Verse) =>
 
 async function runSearch() {
   const text = searchInput.value.trim();
-  if (!text) return;
-  const found = await window.api.search(text);
+  if (!text || (await runCommand(text))) return;
+  lastSearch = text;
+  setNotice("");
+  await listResults(text);
+  results.focus();
+}
+
+/** Does what "next four verses" or "go back" asks. Returns false when the text is not a command. */
+async function runCommand(text: string): Promise<boolean> {
+  const command = await window.api.command(text);
+  if (command) move(command.direction, command.count);
+  return command !== null;
+}
+
+/**
+ * Called for each phrase from the microphone. Commands change the TV at once. References are
+ * listed, ready for the operator to show, and anything else is ignored.
+ */
+async function runHeard(text: string) {
+  if (await runCommand(text)) return;
+  const [found] = await window.api.search(text);
+  if (!found) return;
+  lastSearch = text;
+  setNotice("");
+  await listResults(text);
+  if (autoShow.checked) window.api.show(found.verses);
+}
+
+/** Looks `text` up in the chosen Bible and lists the verses. Selects `keep` if it is among them. */
+async function listResults(text: string, keep: Verse | null = null) {
+  const [found, missing] = await Promise.all([window.api.search(text), window.api.missing(text)]);
   results.innerHTML = "";
   listed = [];
   selectedIndex = selectionStart = -1;
 
+  for (const message of missing) {
+    const row = document.createElement("div");
+    row.className = "empty";
+    row.textContent = `${message}.`;
+    results.appendChild(row);
+  }
   if (found.length === 0) {
+    if (missing.length) return;
     results.innerHTML = `<div class="empty">No Bible reference found in that text. Try a book name and numbers, like "Psalm 23".</div>`;
     return;
   }
@@ -65,9 +106,8 @@ async function runSearch() {
       results.appendChild(row);
     }
   }
-  select(0);
+  select(Math.max(0, listed.findIndex((v) => keep && sameRef(v, keep))));
   markLive();
-  results.focus();
 }
 
 /** Selects one verse. With `extend`, selects every verse from the first one chosen to this one. */
@@ -91,7 +131,10 @@ function selectedVerses(): Verse[] {
 function markLive() {
   results.querySelectorAll<HTMLElement>(".verse-row").forEach((row) => {
     const verse = listed[Number(row.dataset.index)];
-    row.classList.toggle("live", !!live && live.verses.some((v) => sameRef(v, verse)));
+    row.classList.toggle(
+      "live",
+      !!live && live.verses.some((v) => sameRef(v, verse) && v.translation === verse.translation),
+    );
   });
 }
 
@@ -99,14 +142,22 @@ function markLive() {
 
 function showSelected() {
   const verses = selectedVerses();
-  if (verses.length) window.api.show(verses);
+  if (!verses.length) return;
+  setNotice("");
+  window.api.show(verses);
 }
 
-function step(direction: "next" | "previous") {
+function move(direction: "next" | "previous", count: number) {
+  const hasScreen = live && (direction === "next" ? live.screen < live.screens : live.screen > 1);
+  if (live && live.verses[0].translation !== translation && !(count === 1 && hasScreen)) {
+    // The TV kept its verse when the Bible was switched, so "next" could jump somewhere else.
+    setNotice(`The TV still shows ${live.label} (${live.verses[0].translation}). Show a verse from the list first.`);
+    return;
+  }
   // With nothing on the TV, count from the selection: on from its end, or back from its start.
   const chosen = selectedVerses();
   const from = direction === "next" ? chosen.at(-1) : chosen[0];
-  window.api.move(direction, 1, from?.ref);
+  window.api.move(direction, count, from?.ref);
 }
 
 /** Selects the first verse on the TV that is in the list. */
@@ -122,7 +173,7 @@ function selectLive(slide: Slide) {
 window.api.onShow((slide) => {
   live = slide;
   liveLabel.textContent = slide.label + (slide.screens > 1 ? ` · screen ${slide.screen} of ${slide.screens}` : "");
-  showSlide(preview, slide, translation);
+  showSlide(preview, slide);
   markLive();
   selectLive(slide);
 });
@@ -130,8 +181,51 @@ window.api.onShow((slide) => {
 window.api.onClear(() => {
   live = null;
   liveLabel.textContent = "Nothing showing";
+  setNotice("");
   clearStage(preview);
   markLive();
+});
+
+// ---------- Choosing a Bible ----------
+
+const SCOPES = { full: "", nt: "New Testament only", ot: "Old Testament only", partial: "Some books only" };
+
+function setNotice(text: string) {
+  notice.textContent = text;
+  notice.hidden = !text;
+}
+
+function renderTranslations(all: TranslationInfo[]) {
+  translationSelect.innerHTML = "";
+  for (const [group, title] of [["modern", "Modern"], ["classic", "Classic"]]) {
+    const box = document.createElement("optgroup");
+    box.label = title;
+    for (const t of all.filter((one) => one.group === group)) {
+      const option = document.createElement("option");
+      option.value = t.id;
+      option.textContent = [t.name, SCOPES[t.scope]].filter(Boolean).join(" - ");
+      box.appendChild(option);
+    }
+    if (box.children.length) translationSelect.appendChild(box);
+  }
+}
+
+function applyTranslation(t: TranslationInfo) {
+  translation = t.id;
+  translationSelect.value = t.id;
+  $("bible-note").textContent = [t.note, t.credit].filter(Boolean).join(" ");
+}
+
+translationSelect.addEventListener("change", () => {
+  // Give the keyboard back to the verse list, so the arrow keys don't change Bible again.
+  results.focus();
+  window.api.setTranslation(translationSelect.value);
+});
+
+window.api.onTranslation(async (change) => {
+  applyTranslation(change.translation);
+  setNotice(change.notice);
+  if (lastSearch) await listResults(lastSearch, listed[selectedIndex] ?? null);
 });
 
 // ---------- Background and text settings ----------
@@ -159,6 +253,7 @@ function applySettings(settings: Settings) {
   renderSwatches(settings);
   textScale.value = String(settings.textScale);
   textPosition.value = settings.textPosition;
+  autoShow.checked = settings.autoShow;
 }
 
 window.api.onStyle(applySettings);
@@ -208,6 +303,7 @@ const micToggle = $<HTMLButtonElement>("mic-toggle");
 const micSelect = $<HTMLSelectElement>("mic");
 const micStatus = $("mic-status");
 const heardLine = $("heard");
+const autoShow = $<HTMLInputElement>("auto-show");
 let listening = false;
 
 async function startListening() {
@@ -261,9 +357,13 @@ micSelect.addEventListener("change", async () => {
   await window.api.updateSettings({ micId: micSelect.value });
   if (listening) startListening(); // switch over straight away
 });
+autoShow.addEventListener("change", () => window.api.updateSettings({ autoShow: autoShow.checked }));
 navigator.mediaDevices.addEventListener("devicechange", renderMics);
 window.api.onSpeechStatus(showSpeechStatus);
-window.api.onHeard(({ text }) => (heardLine.textContent = `Heard: ${text}`));
+window.api.onHeard(({ text, isFinal }) => {
+  heardLine.textContent = `Heard: ${text}`;
+  if (isFinal) runHeard(text);
+});
 
 // ---------- Buttons and keyboard ----------
 
@@ -273,8 +373,8 @@ searchForm.addEventListener("submit", (e) => {
 });
 $("show").addEventListener("click", showSelected);
 $("clear").addEventListener("click", () => window.api.clear());
-$("next").addEventListener("click", () => step("next"));
-$("prev").addEventListener("click", () => step("previous"));
+$("next").addEventListener("click", () => move("next", 1));
+$("prev").addEventListener("click", () => move("previous", 1));
 
 document.addEventListener("keydown", (e) => {
   const typing = document.activeElement === searchInput || document.activeElement instanceof HTMLSelectElement;
@@ -295,10 +395,10 @@ document.addEventListener("keydown", (e) => {
     select(selectedIndex - 1, e.shiftKey);
   } else if (e.key === "ArrowRight") {
     e.preventDefault();
-    step("next");
+    move("next", 1);
   } else if (e.key === "ArrowLeft") {
     e.preventDefault();
-    step("previous");
+    move("previous", 1);
   } else if (e.key === "/" || (e.ctrlKey && e.key.toLowerCase() === "f")) {
     e.preventDefault();
     searchInput.focus();
@@ -309,9 +409,9 @@ document.addEventListener("keydown", (e) => {
 // ---------- Start up ----------
 
 setupStage(preview);
-window.api.translation().then((t) => {
-  translation = t.id;
-  $("translation").textContent = t.name;
+window.api.translations().then((all) => {
+  renderTranslations(all);
+  return window.api.translation().then(applyTranslation);
 });
 window.api.getSettings().then(applySettings);
 window.api.listDisplays().then(renderDisplays);

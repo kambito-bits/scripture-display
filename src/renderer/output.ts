@@ -4,10 +4,8 @@ import { setupStage, applyStyle, fitText, showSlide, clearStage } from "./stage.
 const stage = document.getElementById("stage")!;
 setupStage(stage);
 
-let translation = "KJV";
-window.api.translation().then((t) => (translation = t.id));
 window.api.getSettings().then((s) => applyStyle(stage, s));
 window.api.onStyle((s) => applyStyle(stage, s));
-window.api.onShow((slide) => showSlide(stage, slide, translation));
+window.api.onShow((slide) => showSlide(stage, slide));
 window.api.onClear(() => clearStage(stage));
 window.addEventListener("resize", () => fitText(stage));

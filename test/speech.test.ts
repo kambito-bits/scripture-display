@@ -55,3 +55,12 @@ test("someone who never pauses is still split into phrases", { skip }, () => {
   for (let i = 0; i < 6; i++) hear(recognizer, recording("john-3-16").slice(0, 2.6 * SAMPLE_RATE), silence(0.4));
   assert.ok(finished.length >= 2, `got ${finished.length} phrases`);
 });
+
+test("the first word is not cut off, however long it was quiet before", { skip }, () => {
+  const finished: string[] = [];
+  const recognizer = new Recognizer(model, (text, isFinal) => isFinal && finished.push(text));
+  // At some lengths of quiet, the recogniser used to end the phrase just as it began: "n", "next verse".
+  const quiet = Array.from({ length: 40 }, (_, i) => 1.9 + i / 10);
+  for (const seconds of quiet) hear(recognizer, silence(seconds), recording("next-verse"), silence(1.8));
+  assert.deepEqual(finished, quiet.map(() => "next verse"));
+});

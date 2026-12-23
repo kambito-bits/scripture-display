@@ -7,9 +7,10 @@ import { app, BrowserWindow, dialog, ipcMain, screen, session, Display } from "e
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { autoUpdater } from "electron-updater";
-import { Bible, Verse, VerseRef } from "./bible";
+import { Bible, listTranslations, notInMessage, sameVerseIn, Verse, VerseRef } from "./bible";
+import { parseCommand } from "./commands";
 import { Direction, Presenter, Slide } from "./presenter";
-import { findReferences } from "./refs";
+import { findMissing, findReferences } from "./refs";
 import { SettingsStore, Settings } from "./settings";
 import { SpeechListener } from "./speech";
 
@@ -122,13 +123,6 @@ function pushSlide(slide: Slide | null) {
   controlWindow?.webContents.send("output:show", slide);
 }
 
-/** Moves the TV by `count` verses. `from` is where to count from when nothing is showing. */
-function moveBy(direction: Direction, count: number, from?: VerseRef): Slide | null {
-  const slide = presenter.move(direction, count, from);
-  pushSlide(slide);
-  return slide;
-}
-
 /** Sends background and text settings to both windows' views of the output. */
 function pushStyle() {
   const s = settings.get();
@@ -163,6 +157,36 @@ function notifyDisplays() {
   });
 }
 
+/** The chosen translation's details, for the control window. */
+function currentTranslation() {
+  return listTranslations(DATA).find((t) => t.id === bible.translation.id);
+}
+
+/** Switches Bible, and swaps what is on the TV for the same verses in the new one. */
+function setTranslation(id: string) {
+  const from = bible;
+  let notice = "";
+  try {
+    if (!listTranslations(DATA).some((t) => t.id === id)) throw new Error(`Unknown translation: ${id}`);
+    bible = Bible.load(DATA, id);
+    settings.update({ translationId: id });
+  } catch {
+    bible = from;
+    notice = `That Bible could not be opened. Still using the ${from.translation.name}.`;
+  }
+
+  const live = presenter.current();
+  if (live && bible !== from) {
+    // The TV may still show an older choice of Bible, if an earlier switch had to leave it alone.
+    const shown = live.verses[0].translation;
+    const source = shown === from.translation.id ? from : Bible.load(DATA, shown);
+    const reason = presenter.translate((verse) => sameVerseIn(verse, source, bible));
+    if (reason) notice = `The TV still shows ${live.label} (${shown}). ${reason}.`;
+    else pushSlide(presenter.current());
+  }
+  controlWindow?.webContents.send("translation:changed", { translation: currentTranslation(), notice });
+}
+
 function registerIpc() {
   ipcMain.handle("bible:search", (_e, text: string) => {
     return findReferences(String(text), bible).map((found) => ({
@@ -171,18 +195,23 @@ function registerIpc() {
     }));
   });
 
-  ipcMain.handle("bible:translation", () => ({
-    id: bible.translation.id,
-    name: bible.translation.name,
-  }));
+  // Messages such as "Genesis is not in the Twentieth Century New Testament".
+  ipcMain.handle("bible:missing", (_e, text: string) =>
+    findMissing(String(text), bible).map((what) => notInMessage(what, bible)),
+  );
 
-  ipcMain.handle("output:show", (_e, verses: Verse[]) => {
-    pushSlide(presenter.show(verses));
-  });
+  // "Next four verses" and the like, or null when the text is not a command.
+  ipcMain.handle("bible:command", (_e, text: string) => parseCommand(String(text)) ?? null);
 
-  ipcMain.handle("output:move", (_e, direction: Direction, count: number, from?: VerseRef) => {
-    moveBy(direction, count, from);
-  });
+  ipcMain.handle("bible:translation", () => currentTranslation());
+  ipcMain.handle("bible:translations", () => listTranslations(DATA));
+  ipcMain.handle("bible:setTranslation", (_e, id: string) => setTranslation(String(id)));
+
+  ipcMain.handle("output:show", (_e, verses: Verse[]) => pushSlide(presenter.show(verses)));
+
+  ipcMain.handle("output:move", (_e, direction: Direction, count: number, from?: VerseRef) =>
+    pushSlide(presenter.move(direction, count, from)),
+  );
 
   ipcMain.handle("output:clear", () => {
     presenter.clear();
@@ -244,17 +273,10 @@ function watchDisplays() {
 
 const speech = new SpeechListener(
   SPEECH_MODEL,
-  (text, isFinal) => {
-    if (isFinal) handleHeard(text);
-    else controlWindow?.webContents.send("speech:text", { text, isFinal });
-  },
+  // Final text is a finished phrase, such as "john three sixteen". The control window acts on it.
+  (text, isFinal) => controlWindow?.webContents.send("speech:text", { text, isFinal }),
   (status) => controlWindow?.webContents.send("speech:status", status),
 );
-
-/** Called once for each finished phrase: lower-case words, such as "john three sixteen". */
-function handleHeard(text: string) {
-  controlWindow?.webContents.send("speech:text", { text, isFinal: true });
-}
 
 function registerSpeech() {
   ipcMain.handle("speech:start", () => speech.start());
@@ -282,8 +304,8 @@ if (!app.requestSingleInstanceLock()) {
   app.on("second-instance", () => controlWindow?.focus());
 
   app.whenReady().then(() => {
-    bible = Bible.load(DATA, "KJV");
     settings = new SettingsStore(join(app.getPath("userData"), "settings.json"));
+    bible = Bible.loadOrKjv(DATA, settings.get().translationId);
     registerIpc();
     registerSpeech();
     createControlWindow();

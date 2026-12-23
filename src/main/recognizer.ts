@@ -121,13 +121,21 @@ export class Recognizer {
       // last words come out now instead of up to 1.3 seconds later.
       this.decode(new Float32Array(1.3 * SAMPLE_RATE));
       this.finishPhrase();
-    } else if (this.recognizer.isEndpoint(this.stream)) {
+    } else if (this.recognizer.isEndpoint(this.stream) && !this.justStarted()) {
       this.finishPhrase();
     } else {
       const text = this.text();
       if (text !== this.lastText && this.speakingSeconds > 0) this.onText(text, false);
       this.lastText = text;
     }
+  }
+
+  /**
+   * True in the first seconds of a phrase. The recogniser's own idea of a pause lags behind, so
+   * it can still be reacting to the quiet before the phrase, and would cut "go to" into "g", "o to".
+   */
+  private justStarted(): boolean {
+    return this.speakingSeconds > 0 && this.speakingSeconds < LONG_PHRASE;
   }
 
   private decode(samples: Float32Array): void {

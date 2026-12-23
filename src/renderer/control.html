@@ -10,7 +10,7 @@
   <body>
     <header>
       <h1>Scripture Display</h1>
-      <span id="translation" class="pill">KJV</span>
+      <label class="bible-picker">Bible <select id="translation"></select></label>
       <span class="spacer"></span>
       <span class="hint">Space: show · Esc: clear · ← →: previous / next · Shift+↑ ↓: choose several</span>
     </header>
@@ -22,7 +22,10 @@
           <button type="submit">Find</button>
         </form>
         <p class="tip">You can also paste a whole sentence from a sermon. Any references in it will be found.
-          To show several verses together, click the first one, then Shift+click the last one.</p>
+          To show several verses together, click the first one, then Shift+click the last one, or type
+          "next four verses".</p>
+        <p id="bible-note" class="tip"></p>
+        <p id="notice" class="notice" role="status" hidden></p>
         <div id="results" class="results" tabindex="0" aria-label="Verses found"></div>
       </section>
 
@@ -36,6 +39,7 @@
             <button id="mic-toggle">Start listening</button>
             <select id="mic" aria-label="Which microphone to use"></select>
           </div>
+          <label><input id="auto-show" type="checkbox" /> Show references on the TV as soon as they are heard</label>
           <p id="heard" class="tip">Nothing is recorded or sent over the internet.</p>
         </div>
 

@@ -1,0 +1,348 @@
+[
+  {
+    "id": "KJV",
+    "name": "King James Version",
+    "group": "classic",
+    "scope": "full",
+    "licence": "Public domain (in the UK, rights are held by the Crown)",
+    "credit": "King James Version (1769)",
+    "source": "github.com/scrollmapper/bible_databases"
+  },
+  {
+    "id": "BSB",
+    "name": "Berean Standard Bible",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Berean Bible Translation Committee, berean.bible",
+    "source": "github.com/seven1m/open-bibles"
+  },
+  {
+    "id": "WEB",
+    "name": "World English Bible",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "eBible.org. World English Bible is a trademark of eBible.org.",
+    "source": "github.com/seven1m/open-bibles",
+    "note": "Uses the name Yahweh. Romans 16:25-27 is at Romans 14:24-26."
+  },
+  {
+    "id": "WEBBE",
+    "name": "World English Bible, British Edition",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "eBible.org. World English Bible is a trademark of eBible.org.",
+    "source": "github.com/seven1m/open-bibles",
+    "note": "British spelling, and LORD in place of Yahweh. Romans 16:25-27 is at Romans 14:24-26."
+  },
+  {
+    "id": "NHEB",
+    "name": "New Heart English Bible",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Wayne A. Mitchell, editor",
+    "source": "github.com/scrollmapper/bible_databases"
+  },
+  {
+    "id": "NHEBJE",
+    "name": "New Heart English Bible, Jehovah Edition",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Wayne A. Mitchell, editor",
+    "source": "github.com/scrollmapper/bible_databases",
+    "note": "Uses the name Jehovah."
+  },
+  {
+    "id": "NHEBME",
+    "name": "New Heart English Bible, Messianic Edition",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Wayne A. Mitchell and Mark D. Harness, editors",
+    "source": "github.com/scrollmapper/bible_databases",
+    "note": "Uses Hebrew names such as Yeshua."
+  },
+  {
+    "id": "OEB",
+    "name": "Open English Bible (US spelling)",
+    "group": "modern",
+    "scope": "partial",
+    "licence": "CC0 (public domain dedication)",
+    "credit": "Open English Bible, openenglishbible.org",
+    "source": "github.com/seven1m/open-bibles",
+    "note": "Unfinished: the New Testament, Psalms and some shorter Old Testament books."
+  },
+  {
+    "id": "OEBCW",
+    "name": "Open English Bible (UK spelling)",
+    "group": "modern",
+    "scope": "partial",
+    "licence": "CC0 (public domain dedication)",
+    "credit": "Open English Bible, openenglishbible.org",
+    "source": "github.com/seven1m/open-bibles",
+    "note": "Unfinished: the New Testament, Psalms and some shorter Old Testament books."
+  },
+  {
+    "id": "ACV",
+    "name": "A Conservative Version",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Walter L. Porter",
+    "source": "github.com/scrollmapper/bible_databases"
+  },
+  {
+    "id": "CPDV",
+    "name": "Catholic Public Domain Version",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Ronald L. Conte Jr., sacredbible.org",
+    "source": "github.com/scrollmapper/bible_databases",
+    "psalms": "vulgate"
+  },
+  {
+    "id": "AKJV",
+    "name": "American King James Version",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain (in the UK, the Crown's rights in the KJV may also apply)",
+    "credit": "Michael Peter (Stone) Engelbrite",
+    "source": "github.com/scrollmapper/bible_databases",
+    "note": "The King James wording with modern spelling."
+  },
+  {
+    "id": "UKJV",
+    "name": "Updated King James Version",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain (in the UK, the Crown's rights in the KJV may also apply)",
+    "credit": "I love Jesus (UKJV).",
+    "source": "github.com/scrollmapper/bible_databases",
+    "note": "The King James wording with modern spelling."
+  },
+  {
+    "id": "MSB",
+    "name": "Majority Standard Bible",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Berean Bible Translation Committee, majoritybible.com",
+    "source": "ebible.org",
+    "note": "Like the Berean Standard Bible, with the New Testament from the Majority Text."
+  },
+  {
+    "id": "WMB",
+    "name": "World Messianic Bible",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "eBible.org. World Messianic Bible is a trademark of eBible.org.",
+    "source": "ebible.org",
+    "note": "Uses Hebrew names such as Yeshua. Romans 16:25-27 is at Romans 14:24-26."
+  },
+  {
+    "id": "WMBB",
+    "name": "World Messianic Bible, British Edition",
+    "group": "modern",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "eBible.org. World Messianic Bible is a trademark of eBible.org.",
+    "source": "ebible.org",
+    "note": "Uses Hebrew names such as Yeshua. British spelling. Romans 16:25-27 is at Romans 14:24-26."
+  },
+  {
+    "id": "LSV",
+    "name": "Literal Standard Version",
+    "group": "modern",
+    "scope": "full",
+    "licence": "CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0)",
+    "credit": "Literal Standard Version (LSV), © 2020 Covenant Press and the Covenant Christian Coalition. CC BY-SA 4.0. Brackets, line marks and Hebrew letter headings removed.",
+    "source": "ebible.org",
+    "note": "Very literal. Uses the name YHWH."
+  },
+  {
+    "id": "FBV",
+    "name": "Free Bible Version",
+    "group": "modern",
+    "scope": "full",
+    "licence": "CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0)",
+    "credit": "Free Bible Version, © 2018 Dr. Jonathan Gallagher. CC BY-SA 4.0.",
+    "source": "ebible.org",
+    "note": "Everyday modern English."
+  },
+  {
+    "id": "ULB",
+    "name": "Unlocked Literal Bible",
+    "group": "modern",
+    "scope": "full",
+    "licence": "CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0)",
+    "credit": "Unlocked Literal Bible, © 2017 Door43 World Missions Community. CC BY-SA 4.0.",
+    "source": "ebible.org"
+  },
+  {
+    "id": "TCENT",
+    "name": "Text-Critical English New Testament",
+    "group": "modern",
+    "scope": "nt",
+    "licence": "CC BY 4.0 (creativecommons.org/licenses/by/4.0)",
+    "credit": "The Text-Critical English New Testament, © 2022 Robert Adam Boyd. CC BY 4.0.",
+    "source": "ebible.org",
+    "note": "Yoʋ, with a curved u, means more than one person. Romans 16:25-27 is at Romans 14:24-26."
+  },
+  {
+    "id": "ASV",
+    "name": "American Standard Version",
+    "group": "classic",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Public domain",
+    "source": "github.com/scrollmapper/bible_databases"
+  },
+  {
+    "id": "RV",
+    "name": "Revised Version",
+    "group": "classic",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Public domain",
+    "source": "ebible.org"
+  },
+  {
+    "id": "JPS",
+    "name": "Jewish Publication Society Bible (1917)",
+    "group": "classic",
+    "scope": "ot",
+    "licence": "Public domain",
+    "credit": "Jewish Publication Society",
+    "source": "ebible.org"
+  },
+  {
+    "id": "LEESER",
+    "name": "Leeser Bible",
+    "group": "classic",
+    "scope": "ot",
+    "licence": "Public domain",
+    "credit": "Isaac Leeser",
+    "source": "ebible.org"
+  },
+  {
+    "id": "DARBY",
+    "name": "Darby Bible",
+    "group": "classic",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "John Nelson Darby",
+    "source": "github.com/seven1m/open-bibles"
+  },
+  {
+    "id": "YLT",
+    "name": "Young's Literal Translation",
+    "group": "classic",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Robert Young",
+    "source": "github.com/scrollmapper/bible_databases"
+  },
+  {
+    "id": "DRC",
+    "name": "Douay-Rheims Bible (Challoner)",
+    "group": "classic",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Revised by Bishop Richard Challoner",
+    "source": "github.com/seven1m/open-bibles",
+    "psalms": "vulgate"
+  },
+  {
+    "id": "WEBSTER",
+    "name": "Webster Bible",
+    "group": "classic",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Noah Webster",
+    "source": "github.com/scrollmapper/bible_databases"
+  },
+  {
+    "id": "ROTHERHAM",
+    "name": "Rotherham's Emphasized Bible",
+    "group": "classic",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Joseph Bryant Rotherham",
+    "source": "github.com/scrollmapper/bible_databases",
+    "note": "Extra commas and dashes mark words to stress when reading aloud."
+  },
+  {
+    "id": "GENEVA",
+    "name": "Geneva Bible",
+    "group": "classic",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "Public domain",
+    "source": "github.com/scrollmapper/bible_databases",
+    "note": "Original 1599 spelling."
+  },
+  {
+    "id": "NOYES",
+    "name": "Noyes Bible",
+    "group": "classic",
+    "scope": "partial",
+    "licence": "Public domain",
+    "credit": "George R. Noyes",
+    "source": "github.com/scrollmapper/bible_databases",
+    "note": "Job to Malachi and the New Testament."
+  },
+  {
+    "id": "TCNT",
+    "name": "Twentieth Century New Testament",
+    "group": "classic",
+    "scope": "nt",
+    "licence": "Public domain",
+    "credit": "Public domain",
+    "source": "github.com/scrollmapper/bible_databases"
+  },
+  {
+    "id": "ANDERSON",
+    "name": "Anderson New Testament",
+    "group": "classic",
+    "scope": "nt",
+    "licence": "Public domain",
+    "credit": "Henry Tompkins Anderson",
+    "source": "github.com/scrollmapper/bible_databases"
+  },
+  {
+    "id": "HAWEIS",
+    "name": "Haweis New Testament",
+    "group": "classic",
+    "scope": "nt",
+    "licence": "Public domain",
+    "credit": "Thomas Haweis",
+    "source": "github.com/scrollmapper/bible_databases"
+  },
+  {
+    "id": "TYNDALE",
+    "name": "Tyndale New Testament",
+    "group": "classic",
+    "scope": "nt",
+    "licence": "Public domain",
+    "credit": "William Tyndale",
+    "source": "github.com/BibleNLP/ebible",
+    "note": "Original spelling from the 1500s."
+  },
+  {
+    "id": "WYCLIFFE",
+    "name": "Wycliffe Bible",
+    "group": "classic",
+    "scope": "full",
+    "licence": "Public domain",
+    "credit": "John Wycliffe and John Purvey",
+    "source": "github.com/scrollmapper/bible_databases",
+    "note": "Middle English, with its original spelling.",
+    "psalms": "vulgate"
+  }
+]
