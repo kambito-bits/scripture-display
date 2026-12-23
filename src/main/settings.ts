@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
 export interface Settings {
+  /** Which Bible translation to use, e.g. "KJV". */
+  translationId: string;
   /** Which built-in background, or "custom" for an imported file. */
   background: string;
   /** Full path of an imported image or video, when background is "custom". */
@@ -17,6 +19,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  translationId: "KJV",
   background: "dawn",
   textScale: 1,
   textPosition: "middle",

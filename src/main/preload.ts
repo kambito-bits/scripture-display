@@ -12,7 +12,10 @@ function on(channel: string, listener: (payload: any) => void) {
 contextBridge.exposeInMainWorld("api", {
   search: (text: string) => ipcRenderer.invoke("bible:search", text),
   neighbour: (ref: unknown, direction: "next" | "previous") => ipcRenderer.invoke("bible:neighbour", ref, direction),
+  missing: (text: string) => ipcRenderer.invoke("bible:missing", text),
   translation: () => ipcRenderer.invoke("bible:translation"),
+  translations: () => ipcRenderer.invoke("bible:translations"),
+  setTranslation: (id: string) => ipcRenderer.invoke("bible:setTranslation", id),
 
   show: (verse: unknown) => ipcRenderer.invoke("output:show", verse),
   clear: () => ipcRenderer.invoke("output:clear"),
@@ -28,5 +31,6 @@ contextBridge.exposeInMainWorld("api", {
   onShow: (fn: (verse: any) => void) => on("output:show", fn),
   onClear: (fn: () => void) => on("output:clear", fn),
   onStyle: (fn: (style: any) => void) => on("output:style", fn),
+  onTranslation: (fn: (change: any) => void) => on("translation:changed", fn),
   onDisplays: (fn: (info: any) => void) => on("displays:changed", fn),
 });

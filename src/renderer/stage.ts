@@ -4,6 +4,7 @@
 export interface StageVerse {
   label: string;
   text: string;
+  translation: string; // e.g. "KJV"
 }
 
 export interface StageStyle {
@@ -79,11 +80,11 @@ function fitText(stage: HTMLElement, value: string): void {
   }
 }
 
-export function showVerse(stage: HTMLElement, verse: StageVerse, translation = "KJV"): void {
+export function showVerse(stage: HTMLElement, verse: StageVerse): void {
   const box = stage.querySelector<HTMLElement>(".verse")!;
   const write = () => {
     stage.querySelector<HTMLElement>(".verse-text")!.textContent = verse.text;
-    stage.querySelector<HTMLElement>(".verse-ref")!.textContent = `${verse.label} · ${translation}`;
+    stage.querySelector<HTMLElement>(".verse-ref")!.textContent = `${verse.label} · ${verse.translation}`;
     fitText(stage, verse.text);
     box.classList.add("visible");
   };

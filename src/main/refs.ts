@@ -5,6 +5,7 @@
 // Bible Passage Reference Parser (MIT licence, openbibleinfo).
 
 import type { Bible, Passage, VerseRef } from "./bible";
+import { BOOK_NAMES } from "./books";
 
 // The parser ships a CommonJS build for English.
 const { bcv_parser } = require("bible-passage-reference-parser/cjs/en_bcv_parser.js") as {
@@ -130,40 +131,66 @@ export function normalizeSpeech(text: string): string {
 const FALSE_BOOK_STARTS = new Set(["is", "am", "ex", "so", "ge", "le", "nu", "de", "jo", "ru", "ne", "es", "ps", "pr", "ec", "da", "ho", "ob", "mi", "na", "ha", "ma", "lu", "ac", "ro", "ga", "ep", "ph", "co", "ti", "he", "ja", "pe", "re"]);
 
 let parser: BcvParser | undefined;
-function getParser(): BcvParser {
+function getParser(bible: Bible): BcvParser {
   if (!parser) {
     parser = new bcv_parser();
     parser.set_options({ osis_compaction_strategy: "bcv", consecutive_combination_strategy: "separate" });
+    // Only check the book here. toRef checks chapters and verses against the chosen Bible itself.
+    parser.set_options({ passage_existence_strategy: "b" });
   }
+  // Tells the parser which verse numbers exist, as Psalms are numbered differently in some Bibles.
+  parser.set_options({ versification_system: bible.translation.psalms ?? "default" });
   return parser;
 }
 
-/** Finds every Bible reference in `text`, checked against the verses that exist in `bible`. */
-export function findReferences(text: string, bible: Bible): FoundReference[] {
+/** Every reference in `text`, whether or not `bible` has it. `parts` are codes like "John.3.16". */
+function parseReferences(text: string, bible: Bible): { matched: string; parts: string[] }[] {
   const normalized = normalizeSpeech(text);
-  const results: FoundReference[] = [];
+  const results: { matched: string; parts: string[] }[] = [];
 
-  for (const hit of getParser().parse(normalized).osis_and_indices()) {
+  for (const hit of getParser(bible).parse(normalized).osis_and_indices()) {
     const matched = normalized.slice(hit.indices[0], hit.indices[1]);
     const firstWord = matched.match(/[a-z]+/i)?.[0]?.toLowerCase() ?? "";
     if (FALSE_BOOK_STARTS.has(firstWord) && !/^\d/.test(matched)) continue;
-
-    const passages = hit.osis
-      .split(",")
-      .map((part) => toPassage(part, bible))
-      .filter((p): p is Passage => p !== undefined);
-    if (passages.length) results.push({ matched, passages });
+    results.push({ matched, parts: hit.osis.split(",") });
   }
   return results;
 }
 
-/** "John.3.16", "John.3", "Gen.1.1-Gen.1.3" or "Gen.1-Gen.2" -> Passage */
+/** Finds every Bible reference in `text`, checked against the verses that exist in `bible`. */
+export function findReferences(text: string, bible: Bible): FoundReference[] {
+  return parseReferences(text, bible)
+    .map(({ matched, parts }) => ({
+      matched,
+      passages: parts.map((part) => toPassage(part, bible)).filter((p): p is Passage => p !== undefined),
+    }))
+    .filter((found) => found.passages.length > 0);
+}
+
+/**
+ * Names what `text` refers to that `bible` does not have: a whole book ("Genesis" in a
+ * New Testament), or a verse the translation leaves out ("Matthew 17:21").
+ */
+export function findMissing(text: string, bible: Bible): string[] {
+  const missing = new Set<string>();
+  for (const part of parseReferences(text, bible).flatMap((found) => found.parts)) {
+    if (toPassage(part, bible)) continue;
+    const [book, chapter, verse] = part.split("-")[0].split(".");
+    const name = BOOK_NAMES[book] ?? book;
+    if (!bible.hasBook(book) || !chapter) missing.add(name);
+    else missing.add(`${name} ${chapter}${verse && !part.includes("-") ? `:${verse}` : ""}`);
+  }
+  return [...missing];
+}
+
+/** "John.3.16", "John.3", "Gen.1.1-Gen.1.3" or "Gen.1-Gen.2" -> Passage, if `bible` has any of it */
 function toPassage(osis: string, bible: Bible): Passage | undefined {
   const [a, b] = osis.split("-");
   const start = toRef(a, bible, "start");
   const end = toRef(b ?? a, bible, "end");
   if (!start || !end) return undefined;
-  return { start, end };
+  const passage = { start, end };
+  return bible.getPassage(passage, 1).length ? passage : undefined;
 }
 
 function toRef(osis: string, bible: Bible, side: "start" | "end"): VerseRef | undefined {
@@ -172,6 +199,8 @@ function toRef(osis: string, bible: Bible, side: "start" | "end"): VerseRef | un
   const chapter = c ? Number(c) : side === "start" ? 1 : bible.chapterCount(book);
   const lastVerse = bible.verseCount(book, chapter);
   if (lastVerse === 0) return undefined;
+  // Some Bibles end a chapter sooner. Showing its last verse instead would be the wrong scripture.
+  if (side === "start" && Number(v) > lastVerse) return undefined;
   const verse = v ? Math.min(Number(v), lastVerse) : side === "start" ? 1 : lastVerse;
   return { book, chapter, verse };
 }
