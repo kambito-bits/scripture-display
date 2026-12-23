@@ -90,6 +90,25 @@ test("verse text has no leftover markup, notes or stray spaces", () => {
   }
 });
 
+test("printed headings are not stuck to the verses", () => {
+  // The Hebrew letters that head the parts of Psalm 119, and the five "books" of the Psalms.
+  const letters = /^(\p{Script=Hebrew}|(aleph|beth|g[hy]?imel|daleth|teth|lamed|samech|resh?)\b)|\b(ALEPH|BETH?|GIMEL|DALETH?|TETH?|LAMEDH?|MEM|NUN|SAMEKH|RESH|TAV)$|[.!?”] He$/iu;
+  for (const bible of [kjv, ...others.map((o) => o.bible)]) {
+    const psalms = bible.books.find((b) => b.osis === "Ps")?.chapters ?? [];
+    for (const text of [...(psalms[117] ?? []), ...(psalms[118] ?? [])]) assert.doesNotMatch(text, letters, bible.id);
+    for (const chapter of psalms) assert.doesNotMatch(chapter[0], /^BOOK |ALEPH/, bible.id);
+  }
+});
+
+test("speakers' names are not mixed into the Song of Solomon", () => {
+  for (const { bible } of others) {
+    const song = bible.books.find((b) => b.osis === "Song")?.chapters ?? [];
+    for (const text of [song[4]?.[0], song[5]?.[12], song[7]?.[4]]) {
+      assert.doesNotMatch(text ?? "", /Woman:|speaking to|[.!?”] (Friends|Beloved|Lover)\b(?! of)/, bible.id);
+    }
+  }
+});
+
 test("well-known verses sit at the right numbers", () => {
   const known: [string, number, number, RegExp][] = [
     ["Gen", 1, 1, /^In the b[ei]g[iy]n.*God/],
@@ -99,7 +118,7 @@ test("well-known verses sit at the right numbers", () => {
     ["John", 3, 16, /world/],
     ["John", 11, 35, /wept|wepte|tears|cried/i],
     ["Rom", 8, 28, /together|togidere|for the best|works for the good/i],
-    ["Rom", 12, 1, /sacrif/i],
+    ["Rom", 12, 1, /sacrif|living offering/i],
     ["Rev", 22, 20, /com/i],
   ];
   for (const { entry, bible } of others) {

@@ -50,7 +50,8 @@ const books = src.books.map((book, i) => {
     ch.verses.map((v) => {
       verseCount++;
       // The source marks KJV italics (added words) with [square brackets]; drop the brackets.
-      return v.text.replace(/[\[\]]/g, "").trim();
+      // Psalm 119 has a Hebrew letter as a heading for each part ("\u05d0 ALEPH."); drop those too.
+      return v.text.replace(/[\[\]]/g, "").replace(/^\s*[\u05d0-\u05ea]\s*[A-Z]+\.\s*/, "").trim();
     }),
   );
   return { osis, name, chapters };

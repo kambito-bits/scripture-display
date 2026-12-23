@@ -53,7 +53,7 @@ const BIBLES = [
   { id: "MSB", name: "Majority Standard Bible", group: "modern", licence: PD, credit: "Berean Bible Translation Committee, majoritybible.com", from: ["ebible", "engmsb", "fa4022334ff9500d97d5fbe81da189bfb1e2c4252f723fe0c2a4000f6838c40f"], note: "Like the Berean Standard Bible, with the New Testament from the Majority Text." },
   { id: "WMB", name: "World Messianic Bible", group: "modern", licence: PD, credit: "eBible.org. World Messianic Bible is a trademark of eBible.org.", from: ["ebible", "engwmb", "2bc6b713abb61122373ee492b9594508bcc83f06ede0d6b41b923c13efe1a6a0"], note: "Uses Hebrew names such as Yeshua. Romans 16:25-27 is at Romans 14:24-26." },
   { id: "WMBB", name: "World Messianic Bible, British Edition", group: "modern", licence: PD, credit: "eBible.org. World Messianic Bible is a trademark of eBible.org.", from: ["ebible", "engwmbb", "56eeed20a66ee90e15185f1931d477182ec338fcc283c0e523058598fec10aa3"], note: "Uses Hebrew names such as Yeshua. British spelling. Romans 16:25-27 is at Romans 14:24-26." },
-  { id: "LSV", name: "Literal Standard Version", group: "modern", licence: BY_SA, credit: "Literal Standard Version (LSV), © 2020 Covenant Press and the Covenant Christian Coalition. CC BY-SA 4.0. Brackets and line marks removed.", from: ["ebible", "englsv", "1836635de72b3d25f05062a81c0569553ba73ce59db260cc6d27362d9ca012fb"], note: "Very literal. Uses the name YHWH." },
+  { id: "LSV", name: "Literal Standard Version", group: "modern", licence: BY_SA, credit: "Literal Standard Version (LSV), © 2020 Covenant Press and the Covenant Christian Coalition. CC BY-SA 4.0. Brackets, line marks and Hebrew letter headings removed.", from: ["ebible", "englsv", "1836635de72b3d25f05062a81c0569553ba73ce59db260cc6d27362d9ca012fb"], note: "Very literal. Uses the name YHWH." },
   { id: "FBV", name: "Free Bible Version", group: "modern", licence: BY_SA, credit: "Free Bible Version, © 2018 Dr. Jonathan Gallagher. CC BY-SA 4.0.", from: ["ebible", "engfbv", "ee186a4250b3ad0e18921bb40f0d70e48dae5d390470809024aca950fee631a2"], note: "Everyday modern English." },
   { id: "ULB", name: "Unlocked Literal Bible", group: "modern", licence: BY_SA, credit: "Unlocked Literal Bible, © 2017 Door43 World Missions Community. CC BY-SA 4.0.", from: ["ebible", "engULB", "e1ab8ffcd24c5b8bda5cf6c4bdae549a00303edeae7183e81ebe80928a5056a7"] },
   { id: "TCENT", name: "Text-Critical English New Testament", group: "modern", licence: BY, credit: "The Text-Critical English New Testament, © 2022 Robert Adam Boyd. CC BY 4.0.", from: ["ebible", "engtcent", "233b631c5e60c3ffb3031324cade8c065382fca3fcea9f5009dd55febc174800"], note: "Yoʋ, with a curved u, means more than one person. Romans 16:25-27 is at Romans 14:24-26." },
@@ -188,6 +188,10 @@ const RENUMBER = {
 
 /** Clean-up that applies to every verse of one Bible, before the general clean-up. */
 const CLEAN = {
+  // Speakers' names in the Song of Solomon, which the file runs on from the verse before.
+  NHEB: dropSpeakers,
+  NHEBJE: dropSpeakers,
+  NHEBME: dropSpeakers,
   // The Hebrew letter headings of Psalm 119 and the acrostic psalms.
   ASV: (t) => t.replace(/[\u05d0-\u05ea]\s*[A-Z]+\.\s*/g, ""),
   // Psalm titles in angle brackets, and lines that are only dots or stars, which mark places
@@ -201,8 +205,9 @@ const CLEAN = {
   HAWEIS: (t) => t.replace(/\\p/g, ""),
   LEB: (t) => t.replace(/<\/?[a-z]+>/g, ""),
   // The Hebrew Bible's own verse numbers, such as (51-3), where they differ.
-  JPS: (t) => t.replace(/\(\d+[-:]\d+\)/g, ""),
-  LEESER: (t) => t.replace(/\(\d+[-:]\d+\)|[°•]/g, ""),
+  // Also the "BOOK I" headings in the Psalms.
+  JPS: (t) => t.replace(/\(\d+[-:]\d+\)/g, "").replace(/^\s*BOOK [IV]+\s+/, ""),
+  LEESER: (t) => t.replace(/\(\d+[-:]\d+\)|[°•]/g, "").replace(/^\s*BOOK [A-Z]+:\s*/, ""),
   // Marks between lines of poetry.
   LSV: (t) => t.replace(/\|\|/g, " "),
   // The Hebrew word that follows "salvation" in brackets, and the mark in "Shavu`ot".
@@ -221,6 +226,45 @@ const CLEAN = {
   WYCLIFFE: (t) => t.replace(/`/g, ""),
   YLT: (t) => t.replace(/`/g, "‘").replace(/'/g, "’"),
 };
+
+function dropSpeakers(text) {
+  return text.replace(/(?<=[.!?,]["”]? )(Friends|Beloved|Lover)(?=\s*$| [A-Z])/g, "");
+}
+
+/**
+ * The names of the Hebrew letters, which some Bibles print as headings in poems that go through
+ * the alphabet. Each translation spells them its own way.
+ */
+const LETTERS =
+  "aleph beth? g[hiy]+mel d[ae]leth? h[ae]y? va[uv] waw za[iy]n? zayin c?heth? th?eth? [ijy]odh? joth [ck]aph kaf lame[dt]h? me[mn] nun same[ckt]h? samet a[iy]n ayin ph?ey? t?s?[sz]add?h?[ei] [ck]oth? [ckq]oph? qo(?:ph|f) res?h? s[cy]?h?i?n t[ah][auvw]+"
+    .split(" ").join("|");
+const LETTER_FIRST = new RegExp(`^(?:${LETTERS})[.:] `, "i"); // "Beth. Weeping..."
+const LETTER_FIRST_CAPITALS = new RegExp(`^(?:${LETTERS.replace(/[a-z]/g, (c) => c.toUpperCase())})[.:,;]? `); // "BETH Weeping..."
+const LETTER_LAST = new RegExp(`(?<=[.!?”’)]) (?:${LETTERS.replace(/[a-z]/g, (c) => c.toUpperCase())})\\.?$`, "i"); // the next part's heading
+
+/** The chapters with those headings. The Latin numbering puts a psalm one chapter earlier. */
+const ALPHABET_POEMS = { Ps: [9, 10, 24, 25, 33, 34, 36, 37, 110, 111, 112, 118, 119, 144, 145], Prov: [31], Lam: [1, 2, 3, 4, 5] };
+
+function dropLetterNames(text, osis, chapter) {
+  if (!ALPHABET_POEMS[osis]?.includes(chapter)) return text;
+  return text
+    .replace(LETTER_FIRST, "")
+    .replace(LETTER_FIRST_CAPITALS, "")
+    .replace(/(?<=[.!”’]) ALEPH(-BET)? /, " ") // after a psalm's title
+    .replace(LETTER_LAST, "");
+}
+
+/** Takes away the capitals of a decorated first line: "NOW IT came" becomes "Now it came". */
+function plainOpening(text) {
+  const names = ["ADAM", "SETH", "MOAB", "SOLOMON"];
+  return text.replace(/^(?:[A-Z]+,? )+(?=[A-Z]?[a-z])/, (line) =>
+    line.replace(/[A-Z]+/g, (word, at) => {
+      if (word === "LORD" || word === "O") return word;
+      const capital = at === 0 || names.includes(word);
+      return capital ? word[0] + word.slice(1).toLowerCase() : word.toLowerCase();
+    }),
+  );
+}
 
 /** General clean-up: drops brackets and marks but keeps the words, and tidies the spaces. */
 function tidy(text) {
@@ -450,7 +494,9 @@ async function build(spec) {
     }
     const verses = (chapters[book][chapter - 1] ??= []);
     if (verses[verse - 1]) throw new Error(`${spec.id} ${ref} appears twice`);
-    verses[verse - 1] = tidy(clean(text));
+    text = dropLetterNames(tidy(clean(text)), BOOKS[book].osis, chapter);
+    if (spec.id === "JPS" && chapter === 1 && verse === 1) text = plainOpening(text);
+    verses[verse - 1] = text;
   });
   const unused = fixes.find((f) => !f.used);
   if (unused) throw new Error(`${spec.id} ${unused.ref}: verse to correct was not found`);
