@@ -30,4 +30,10 @@ contextBridge.exposeInMainWorld("api", {
   onClear: (fn: () => void) => on("output:clear", fn),
   onStyle: (fn: (style: any) => void) => on("output:style", fn),
   onDisplays: (fn: (info: any) => void) => on("displays:changed", fn),
+
+  startSpeech: () => ipcRenderer.invoke("speech:start"),
+  stopSpeech: () => ipcRenderer.invoke("speech:stop"),
+  sendAudio: (samples: Float32Array) => ipcRenderer.send("speech:audio", samples),
+  onHeard: (fn: (heard: any) => void) => on("speech:text", fn),
+  onSpeechStatus: (fn: (status: any) => void) => on("speech:status", fn),
 });

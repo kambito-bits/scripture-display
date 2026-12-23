@@ -13,7 +13,11 @@ export interface Settings {
   outputDisplayId?: number;
   textScale: number;
   textPosition: "middle" | "lower";
+  micId?: string;
 }
+
+export interface Heard { text: string; isFinal: boolean }
+export interface SpeechStatus { state: "off" | "starting" | "listening" | "error"; message?: string }
 
 export interface Api {
   search(text: string): Promise<SearchResult[]>;
@@ -33,6 +37,11 @@ export interface Api {
   onClear(fn: () => void): () => void;
   onStyle(fn: (style: Settings) => void): () => void;
   onDisplays(fn: (state: DisplayState) => void): () => void;
+  startSpeech(): Promise<void>;
+  stopSpeech(): Promise<void>;
+  sendAudio(samples: Float32Array): void;
+  onHeard(fn: (heard: Heard) => void): () => void;
+  onSpeechStatus(fn: (status: SpeechStatus) => void): () => void;
 }
 
 declare global {

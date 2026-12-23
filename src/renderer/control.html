@@ -29,6 +29,18 @@
       <section class="right">
         <div class="panel">
           <div class="panel-title">
+            <span>Microphone</span>
+            <span id="mic-status" class="muted" role="status">Off</span>
+          </div>
+          <div class="mic-row">
+            <button id="mic-toggle">Start listening</button>
+            <select id="mic" aria-label="Which microphone to use"></select>
+          </div>
+          <p id="heard" class="tip">Nothing is recorded or sent over the internet.</p>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
             <span>On the TV now</span>
             <span id="live-label" class="muted">Nothing showing</span>
           </div>

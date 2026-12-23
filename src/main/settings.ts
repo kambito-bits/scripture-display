@@ -14,6 +14,8 @@ export interface Settings {
   textScale: number;
   /** Where the verse sits on screen. */
   textPosition: "middle" | "lower";
+  /** The microphone the operator chose. Not set means the Windows default. */
+  micId?: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
