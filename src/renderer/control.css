@@ -96,6 +96,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   padding: 8px 10px;
   border-radius: 8px;
   cursor: pointer;
+  user-select: none; /* so Shift+click chooses verses, not text */
 }
 
 .verse-row:hover { background: #262a33; }
@@ -127,3 +128,6 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 label { display: flex; align-items: center; gap: 10px; }
 label input[type="range"] { flex: 1; accent-color: var(--accent); }
+
+.mic-row { display: flex; gap: 8px; }
+.mic-row select { min-width: 0; }

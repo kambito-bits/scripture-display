@@ -3,25 +3,30 @@
 //  - Control window: on the laptop. The operator searches and chooses verses.
 //  - Output window: full-screen on the TV. Shows the verse over a background.
 
-import { app, BrowserWindow, dialog, ipcMain, screen, Display } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, screen, session, Display } from "electron";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { autoUpdater } from "electron-updater";
 import { Bible, listTranslations, notInMessage, sameVerseIn, Verse, VerseRef } from "./bible";
+import { parseCommand } from "./commands";
+import { Direction, Presenter, Slide } from "./presenter";
 import { findMissing, findReferences } from "./refs";
 import { SettingsStore, Settings } from "./settings";
+import { SpeechListener } from "./speech";
 
 // The app folder (where package.json is), both when developing and once installed.
 const ROOT = app.getAppPath();
 const RENDERER = join(ROOT, "dist", "renderer");
 const DATA = join(ROOT, "data");
+// The speech model is too big for the app's archive, so the installer puts it next to it.
+const SPEECH_MODEL = join(app.isPackaged ? process.resourcesPath : ROOT, "models", "speech");
 
 let bible: Bible;
 let settings: SettingsStore;
 let controlWindow: BrowserWindow | null = null;
 let outputWindow: BrowserWindow | null = null;
-/** What is on the TV right now, so a re-opened output window can show it again. */
-let liveVerse: Verse | null = null;
+/** Keeps track of what is on the TV right now, and where "next" and "previous" lead. */
+const presenter = new Presenter(() => bible);
 
 function webPreferences() {
   return {
@@ -58,6 +63,7 @@ function createControlWindow() {
   controlWindow.loadFile(join(RENDERER, "control.html"));
   controlWindow.on("closed", () => {
     controlWindow = null;
+    speech.stop();
     // Closing the control window closes the whole app.
     outputWindow?.destroy();
     app.quit();
@@ -96,7 +102,9 @@ function openOutputWindow(display: Display | undefined) {
     outputWindow?.show();
     if (onTv) outputWindow?.setFullScreen(true);
     pushStyle();
-    if (liveVerse) outputWindow?.webContents.send("output:show", liveVerse);
+    // A re-opened verse window shows what was on the TV before.
+    const slide = presenter.current();
+    if (slide) outputWindow?.webContents.send("output:show", slide);
     controlWindow?.focus();
   });
   outputWindow.on("closed", () => {
@@ -106,6 +114,13 @@ function openOutputWindow(display: Display | undefined) {
 
   if (display) settings.update({ outputDisplayId: display.id });
   notifyDisplays();
+}
+
+/** Sends a slide to both windows. With null (nowhere to go) the TV stays as it is. */
+function pushSlide(slide: Slide | null) {
+  if (!slide) return;
+  outputWindow?.webContents.send("output:show", slide);
+  controlWindow?.webContents.send("output:show", slide);
 }
 
 /** Sends background and text settings to both windows' views of the output. */
@@ -147,14 +162,7 @@ function currentTranslation() {
   return listTranslations(DATA).find((t) => t.id === bible.translation.id);
 }
 
-/** Puts a verse on the TV. */
-function showVerse(verse: Verse) {
-  liveVerse = verse;
-  outputWindow?.webContents.send("output:show", verse);
-  controlWindow?.webContents.send("output:show", verse);
-}
-
-/** Switches Bible, and swaps the verse on the TV for the same verse in the new one. */
+/** Switches Bible, and swaps what is on the TV for the same verses in the new one. */
 function setTranslation(id: string) {
   const from = bible;
   let notice = "";
@@ -167,12 +175,14 @@ function setTranslation(id: string) {
     notice = `That Bible could not be opened. Still using the ${from.translation.name}.`;
   }
 
-  if (liveVerse && bible !== from) {
+  const live = presenter.current();
+  if (live && bible !== from) {
     // The TV may still show an older choice of Bible, if an earlier switch had to leave it alone.
-    const source = liveVerse.translation === from.translation.id ? from : Bible.load(DATA, liveVerse.translation);
-    const { verse, reason } = sameVerseIn(liveVerse, source, bible);
-    if (verse) showVerse(verse);
-    else notice = `The TV still shows ${liveVerse.label} (${liveVerse.translation}). ${reason}.`;
+    const shown = live.verses[0].translation;
+    const source = shown === from.translation.id ? from : Bible.load(DATA, shown);
+    const reason = presenter.translate((verse) => sameVerseIn(verse, source, bible));
+    if (reason) notice = `The TV still shows ${live.label} (${shown}). ${reason}.`;
+    else pushSlide(presenter.current());
   }
   controlWindow?.webContents.send("translation:changed", { translation: currentTranslation(), notice });
 }
@@ -185,24 +195,26 @@ function registerIpc() {
     }));
   });
 
-  ipcMain.handle("bible:neighbour", (_e, ref: VerseRef, direction: "next" | "previous") => {
-    const target = direction === "next" ? bible.next(ref) : bible.previous(ref);
-    return target ? bible.getVerse(target) ?? null : null;
-  });
-
   // Messages such as "Genesis is not in the Twentieth Century New Testament".
   ipcMain.handle("bible:missing", (_e, text: string) =>
     findMissing(String(text), bible).map((what) => notInMessage(what, bible)),
   );
 
+  // "Next four verses" and the like, or null when the text is not a command.
+  ipcMain.handle("bible:command", (_e, text: string) => parseCommand(String(text)) ?? null);
+
   ipcMain.handle("bible:translation", () => currentTranslation());
   ipcMain.handle("bible:translations", () => listTranslations(DATA));
   ipcMain.handle("bible:setTranslation", (_e, id: string) => setTranslation(String(id)));
 
-  ipcMain.handle("output:show", (_e, verse: Verse) => showVerse(verse));
+  ipcMain.handle("output:show", (_e, verses: Verse[]) => pushSlide(presenter.show(verses)));
+
+  ipcMain.handle("output:move", (_e, direction: Direction, count: number, from?: VerseRef) =>
+    pushSlide(presenter.move(direction, count, from)),
+  );
 
   ipcMain.handle("output:clear", () => {
-    liveVerse = null;
+    presenter.clear();
     outputWindow?.webContents.send("output:clear");
     controlWindow?.webContents.send("output:clear");
   });
@@ -257,6 +269,34 @@ function watchDisplays() {
   screen.on("display-metrics-changed", notifyDisplays);
 }
 
+// ---------- Microphone and speech ----------
+
+const speech = new SpeechListener(
+  SPEECH_MODEL,
+  // Final text is a finished phrase, such as "john three sixteen". The control window acts on it.
+  (text, isFinal) => controlWindow?.webContents.send("speech:text", { text, isFinal }),
+  (status) => controlWindow?.webContents.send("speech:status", status),
+);
+
+function registerSpeech() {
+  ipcMain.handle("speech:start", () => speech.start());
+  ipcMain.handle("speech:stop", () => speech.stop());
+  ipcMain.on("speech:audio", (_e, samples: unknown) => {
+    if (samples instanceof Float32Array) speech.feed(samples);
+  });
+
+  // The control window may use the microphone. Everything else (camera, location...) is refused.
+  const isControl = (contents: Electron.WebContents | null) => !!contents && contents === controlWindow?.webContents;
+  session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
+    const types = "mediaTypes" in details ? details.mediaTypes ?? [] : [];
+    callback(isControl(contents) && permission === "media" && types.length > 0 && types.every((t) => t === "audio"));
+  });
+  session.defaultSession.setPermissionCheckHandler(
+    (contents, permission, _origin, details) =>
+      isControl(contents) && permission === "media" && details.mediaType === "audio",
+  );
+}
+
 // Only one copy of the app at a time.
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -267,6 +307,7 @@ if (!app.requestSingleInstanceLock()) {
     settings = new SettingsStore(join(app.getPath("userData"), "settings.json"));
     bible = Bible.loadOrKjv(DATA, settings.get().translationId);
     registerIpc();
+    registerSpeech();
     createControlWindow();
     openOutputWindow(chooseOutputDisplay());
     watchDisplays();

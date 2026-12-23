@@ -2,28 +2,33 @@
   "name": "scripture-display",
   "productName": "Scripture Display",
   "version": "0.1.0",
-  "description": "Shows Bible verses full-screen on a church TV, with voice detection coming next.",
+  "description": "Shows Bible verses full-screen on a church TV, and listens for them offline.",
   "main": "dist/src/main/main.js",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
     "build": "tsc -p tsconfig.main.json && tsc -p tsconfig.renderer.json && node scripts/copy-static.mjs",
-    "start": "npm run build && electron .",
+    "start": "npm run build && npm run model && electron .",
     "test": "npm run build && node --test \"dist/test/**/*.test.js\"",
     "typecheck": "tsc -p tsconfig.main.json --noEmit && tsc -p tsconfig.renderer.json --noEmit",
+    "model": "node scripts/fetch-speech-model.mjs",
     "data:kjv": "node scripts/build-kjv.mjs",
-    "dist": "npm run build && electron-builder --win --publish never",
-    "release": "npm run build && electron-builder --win --publish always"
+    "dist": "npm run build && npm run model && electron-builder --win --publish never",
+    "release": "npm run build && npm run model && electron-builder --win --publish always",
+    "check:packaged": "node scripts/check-packaged.mjs"
   },
   "dependencies": {
     "bible-passage-reference-parser": "4.0.0",
-    "electron-updater": "^6.8.11"
+    "electron-updater": "^6.8.11",
+    "sherpa-onnx-node": "2.0.4"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
     "electron": "^45.6.1",
     "electron-builder": "^26.18.1",
-    "typescript": "^5.9.3"
+    "tar-stream": "^3.3.0",
+    "typescript": "^5.9.3",
+    "unbzip2-stream": "^1.4.3"
   },
   "build": {
     "appId": "com.scripturedisplay.app",
@@ -33,6 +38,15 @@
       "dist/renderer/**",
       "data/**",
       "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/sherpa-onnx-*/**"
+    ],
+    "extraResources": [
+      {
+        "from": "models/speech",
+        "to": "models/speech"
+      }
     ],
     "directories": {
       "output": "release",

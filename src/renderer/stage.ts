@@ -1,11 +1,6 @@
-// Shared code that draws a verse onto a "stage" element.
+// Shared code that draws verses onto a "stage" element.
 // Used by the TV window and by the preview in the control window.
-
-export interface StageVerse {
-  label: string;
-  text: string;
-  translation: string; // e.g. "KJV"
-}
+import type { Slide } from "./api";
 
 export interface StageStyle {
   background: string;
@@ -63,40 +58,71 @@ export function applyStyle(stage: HTMLElement, style: StageStyle): void {
   }
 
   currentScale = style.textScale || 1;
-  const text = stage.querySelector<HTMLElement>(".verse-text")!;
-  if (text.textContent) fitText(stage, text.textContent);
+  fitText(stage);
 }
 
-/** Picks a font size from the verse length, then shrinks until it fits. */
-function fitText(stage: HTMLElement, value: string): void {
+/** Picks a font size from the length of the text, then shrinks until it fits. */
+export function fitText(stage: HTMLElement): void {
   const el = stage.querySelector<HTMLElement>(".verse-text")!;
-  const n = value.length;
+  const n = el.textContent!.length;
+  if (n === 0) return;
   let size = n < 80 ? 9 : n < 160 ? 7.5 : n < 260 ? 6.2 : n < 400 ? 5.2 : 4.4;
+  // Several verses may fill more of the screen than one, so they can still be read from the back.
+  if (el.querySelector("sup")) size = Math.max(size, 5.2);
   size *= currentScale;
   el.style.fontSize = `${size}cqh`;
-  for (let i = 0; i < 20 && el.scrollHeight > el.clientHeight + 1 && size > 2.5; i++) {
+  const tooBig = () => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
+  while (tooBig() && size > 1) {
     size *= 0.92;
     el.style.fontSize = `${size}cqh`;
   }
 }
 
-export function showVerse(stage: HTMLElement, verse: StageVerse): void {
+/** Writes the slide's verses and reference onto the stage. */
+function writeSlide(stage: HTMLElement, slide: Slide): void {
+  const text = stage.querySelector<HTMLElement>(".verse-text")!;
+  text.replaceChildren();
+  slide.verses.forEach((verse, i) => {
+    // One verse needs no number. Several flow as one block, each with its small number.
+    if (slide.verses.length > 1) {
+      if (i > 0) text.append(" ");
+      const number = document.createElement("sup");
+      number.textContent = String(verse.ref.verse);
+      text.append(number);
+    }
+    text.append(verse.text);
+  });
+
+  const parts = [slide.label, slide.verses[0].translation];
+  if (slide.screens > 1) parts.push(`${slide.screen} of ${slide.screens}`);
+  stage.querySelector<HTMLElement>(".verse-ref")!.textContent = parts.join(" · ");
+  fitText(stage);
+}
+
+const FADE_OUT_MS = 350;
+/** Set while the old verse is fading out. Each window shows verses on one stage only. */
+let fading: number | undefined;
+/** Writes the slide that comes in after the fade. A newer slide replaces it, so the last one wins. */
+let writeNext: () => void;
+
+export function showSlide(stage: HTMLElement, slide: Slide): void {
   const box = stage.querySelector<HTMLElement>(".verse")!;
-  const write = () => {
-    stage.querySelector<HTMLElement>(".verse-text")!.textContent = verse.text;
-    stage.querySelector<HTMLElement>(".verse-ref")!.textContent = `${verse.label} · ${verse.translation}`;
-    fitText(stage, verse.text);
+  writeNext = () => {
+    fading = undefined;
+    writeSlide(stage, slide);
     box.classList.add("visible");
   };
   if (box.classList.contains("visible")) {
     // Fade out the old verse, then fade in the new one.
     box.classList.remove("visible");
-    setTimeout(write, 350);
-  } else {
-    write();
+    fading = setTimeout(() => writeNext(), FADE_OUT_MS);
+  } else if (fading === undefined) {
+    writeNext();
   }
 }
 
-export function clearVerse(stage: HTMLElement): void {
+export function clearStage(stage: HTMLElement): void {
+  clearTimeout(fading);
+  fading = undefined;
   stage.querySelector<HTMLElement>(".verse")!.classList.remove("visible");
 }

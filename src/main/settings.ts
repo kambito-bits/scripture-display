@@ -16,6 +16,10 @@ export interface Settings {
   textScale: number;
   /** Where the verse sits on screen. */
   textPosition: "middle" | "lower";
+  /** The microphone the operator chose. Not set means the Windows default. */
+  micId?: string;
+  /** Put references heard on the microphone on the TV without waiting for the operator. */
+  autoShow: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -23,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   background: "dawn",
   textScale: 1,
   textPosition: "middle",
+  autoShow: false,
 };
 
 export class SettingsStore {
