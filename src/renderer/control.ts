@@ -1,6 +1,7 @@
 // The operator's window on the laptop.
-import type { Verse, Settings, DisplayState } from "./api";
+import type { Verse, Settings, DisplayState, SpeechStatus } from "./api";
 import { BACKGROUNDS, setupStage, applyStyle, showVerse, clearVerse } from "./stage.js";
+import { startMic, stopMic, listMics } from "./mic.js";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -180,6 +181,69 @@ $("open-output").addEventListener("click", () => {
 });
 $("close-output").addEventListener("click", () => window.api.closeOutput());
 
+// ---------- Microphone ----------
+
+const micToggle = $<HTMLButtonElement>("mic-toggle");
+const micSelect = $<HTMLSelectElement>("mic");
+const micStatus = $("mic-status");
+const heardLine = $("heard");
+let listening = false;
+
+async function startListening() {
+  showSpeechStatus({ state: "starting" });
+  try {
+    await startMic(micSelect.value || undefined, async () => {
+      await stopListening();
+      showSpeechStatus({ state: "error", message: "The microphone was unplugged. Plug it in and press Start listening." });
+    });
+    if (listening) await window.api.startSpeech();
+  } catch (error) {
+    if (!listening) return; // Stop was pressed while the microphone was still starting
+    await stopListening();
+    const blocked = (error as Error).name === "NotAllowedError";
+    showSpeechStatus({
+      state: "error",
+      message: blocked
+        ? "Windows is blocking the microphone. Open Settings > Privacy & security > Microphone and turn on access for desktop apps."
+        : "No working microphone was found. Check that it is plugged in and that no other app is using it.",
+    });
+  }
+}
+
+async function stopListening() {
+  stopMic();
+  micToggle.disabled = true;
+  await window.api.stopSpeech(); // sends the "off" status
+  micToggle.disabled = false;
+}
+
+function showSpeechStatus({ state, message }: SpeechStatus) {
+  listening = state === "starting" || state === "listening";
+  if (!listening) stopMic();
+  micToggle.textContent = listening ? "Stop listening" : "Start listening";
+  micToggle.classList.toggle("primary", listening);
+  micStatus.textContent = { off: "Off", starting: "Starting…", listening: "Listening", error: "Problem" }[state];
+  if (state === "error") heardLine.textContent = message ?? "Something went wrong.";
+  if (state === "listening") heardLine.textContent = "Heard: …";
+}
+
+/** Fills the picker, keeping the saved choice if that microphone is plugged in. */
+async function renderMics() {
+  const saved = (await window.api.getSettings()).micId;
+  const mics = await listMics();
+  micSelect.replaceChildren(new Option("Default microphone", ""), ...mics.map((m) => new Option(m.label, m.id)));
+  micSelect.value = mics.some((m) => m.id === saved) ? saved! : "";
+}
+
+micToggle.addEventListener("click", () => (listening ? stopListening() : startListening()));
+micSelect.addEventListener("change", async () => {
+  await window.api.updateSettings({ micId: micSelect.value });
+  if (listening) startListening(); // switch over straight away
+});
+navigator.mediaDevices.addEventListener("devicechange", renderMics);
+window.api.onSpeechStatus(showSpeechStatus);
+window.api.onHeard(({ text }) => (heardLine.textContent = `Heard: ${text}`));
+
 // ---------- Buttons and keyboard ----------
 
 searchForm.addEventListener("submit", (e) => {
@@ -230,4 +294,5 @@ window.api.translation().then((t) => {
 });
 window.api.getSettings().then(applySettings);
 window.api.listDisplays().then(renderDisplays);
+renderMics();
 results.innerHTML = `<div class="empty">Search for a verse to get started.</div>`;

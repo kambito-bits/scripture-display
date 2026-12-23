@@ -124,3 +124,6 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 label { display: flex; align-items: center; gap: 10px; }
 label input[type="range"] { flex: 1; accent-color: var(--accent); }
+
+.mic-row { display: flex; gap: 8px; }
+.mic-row select { min-width: 0; }

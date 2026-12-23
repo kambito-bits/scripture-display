@@ -3,18 +3,21 @@
 //  - Control window: on the laptop. The operator searches and chooses verses.
 //  - Output window: full-screen on the TV. Shows the verse over a background.
 
-import { app, BrowserWindow, dialog, ipcMain, screen, Display } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, screen, session, Display } from "electron";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { autoUpdater } from "electron-updater";
 import { Bible, Verse, VerseRef } from "./bible";
 import { findReferences } from "./refs";
 import { SettingsStore, Settings } from "./settings";
+import { SpeechListener } from "./speech";
 
 // The app folder (where package.json is), both when developing and once installed.
 const ROOT = app.getAppPath();
 const RENDERER = join(ROOT, "dist", "renderer");
 const DATA = join(ROOT, "data");
+// The speech model is too big for the app's archive, so the installer puts it next to it.
+const SPEECH_MODEL = join(app.isPackaged ? process.resourcesPath : ROOT, "models", "speech");
 
 let bible: Bible;
 let settings: SettingsStore;
@@ -58,6 +61,7 @@ function createControlWindow() {
   controlWindow.loadFile(join(RENDERER, "control.html"));
   controlWindow.on("closed", () => {
     controlWindow = null;
+    speech.stop();
     // Closing the control window closes the whole app.
     outputWindow?.destroy();
     app.quit();
@@ -222,6 +226,41 @@ function watchDisplays() {
   screen.on("display-metrics-changed", notifyDisplays);
 }
 
+// ---------- Microphone and speech ----------
+
+const speech = new SpeechListener(
+  SPEECH_MODEL,
+  (text, isFinal) => {
+    if (isFinal) handleHeard(text);
+    else controlWindow?.webContents.send("speech:text", { text, isFinal });
+  },
+  (status) => controlWindow?.webContents.send("speech:status", status),
+);
+
+/** Called once for each finished phrase: lower-case words, such as "john three sixteen". */
+function handleHeard(text: string) {
+  controlWindow?.webContents.send("speech:text", { text, isFinal: true });
+}
+
+function registerSpeech() {
+  ipcMain.handle("speech:start", () => speech.start());
+  ipcMain.handle("speech:stop", () => speech.stop());
+  ipcMain.on("speech:audio", (_e, samples: unknown) => {
+    if (samples instanceof Float32Array) speech.feed(samples);
+  });
+
+  // The control window may use the microphone. Everything else (camera, location...) is refused.
+  const isControl = (contents: Electron.WebContents | null) => !!contents && contents === controlWindow?.webContents;
+  session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
+    const types = "mediaTypes" in details ? details.mediaTypes ?? [] : [];
+    callback(isControl(contents) && permission === "media" && types.length > 0 && types.every((t) => t === "audio"));
+  });
+  session.defaultSession.setPermissionCheckHandler(
+    (contents, permission, _origin, details) =>
+      isControl(contents) && permission === "media" && details.mediaType === "audio",
+  );
+}
+
 // Only one copy of the app at a time.
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -232,6 +271,7 @@ if (!app.requestSingleInstanceLock()) {
     bible = Bible.load(DATA, "KJV");
     settings = new SettingsStore(join(app.getPath("userData"), "settings.json"));
     registerIpc();
+    registerSpeech();
     createControlWindow();
     openOutputWindow(chooseOutputDisplay());
     watchDisplays();

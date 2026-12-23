@@ -19,4 +19,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The speech model (55 MB download) is kept between runs until the script that fetches it changes.
+      - uses: actions/cache@v6
+        with:
+          path: models
+          key: speech-model-${{ hashFiles('scripts/fetch-speech-model.mjs') }}
+      - run: npm run model
       - run: npm test
